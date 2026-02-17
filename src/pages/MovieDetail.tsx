@@ -24,7 +24,7 @@ export default function MovieDetail() {
 
   if (isLoading || !movie) {
     return (
-      <div className="py-8 text-gray-400">
+      <div className="py-8 text-deep-muted">
         {isLoading ? 'Loading...' : 'Movie not found.'}
       </div>
     )
@@ -34,7 +34,7 @@ export default function MovieDetail() {
 
   return (
     <div className="max-w-2xl">
-      <Link to="/" className="text-sm text-indigo-400 hover:text-indigo-300 mb-4 inline-block">
+      <Link to="/" className="text-sm text-accent-muted hover:text-accent mb-4 inline-block">
         ← Back
       </Link>
       <div className="flex gap-6 flex-wrap">
@@ -42,7 +42,7 @@ export default function MovieDetail() {
           {poster ? (
             <img src={poster} alt={movie.title} className="w-full rounded-lg shadow" />
           ) : (
-            <div className="w-full aspect-[2/3] bg-gray-700 rounded-lg flex items-center justify-center text-gray-500">
+            <div className="w-full aspect-[2/3] bg-deep-input rounded-lg flex items-center justify-center text-deep-muted">
               No poster
             </div>
           )}
@@ -50,16 +50,16 @@ export default function MovieDetail() {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold text-gray-100">{movie.title}</h1>
           {movie.release_date && (
-            <p className="text-gray-400">{new Date(movie.release_date).getFullYear()}</p>
+            <p className="text-deep-muted">{new Date(movie.release_date).getFullYear()}</p>
           )}
           {movie.runtime != null && movie.runtime > 0 && (
-            <p className="text-gray-400">Runtime: {formatRuntime(movie.runtime)}</p>
+            <p className="text-deep-muted">Runtime: {formatRuntime(movie.runtime)}</p>
           )}
           {movie.overview && (
             <p className="mt-3 text-gray-300">{movie.overview}</p>
           )}
           {movie.cast_members?.length > 0 && (
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-2 text-sm text-deep-muted">
               Cast: {movie.cast_members.slice(0, 5).map((c) => c.name).join(', ')}
             </p>
           )}

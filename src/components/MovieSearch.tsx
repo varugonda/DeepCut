@@ -43,13 +43,13 @@ export default function MovieSearch({
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           placeholder="Search movies..."
-          className="flex-1 rounded border border-gray-600 bg-gray-700 text-gray-100 px-3 py-2 placeholder-gray-500"
+          className="flex-1 rounded border border-deep-border bg-deep-input text-gray-100 px-3 py-2 placeholder-deep-muted"
         />
         <button
           type="button"
           onClick={handleSearch}
           disabled={loading}
-          className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500 disabled:opacity-50"
+          className="px-4 py-2 bg-accent text-deep-bg rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
         >
           Search
         </button>
@@ -74,7 +74,7 @@ export default function MovieSearch({
                   type="button"
                   onClick={() => onSelect(r.id)}
                   disabled={disabled}
-                  className="w-full py-1.5 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-500 disabled:opacity-50"
+                  className="w-full py-1.5 text-sm bg-accent text-deep-bg rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
                 >
                   Add to list
                 </button>

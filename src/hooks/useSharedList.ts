@@ -99,12 +99,33 @@ export function useSharedList() {
     },
   })
 
+  const removeFromListMutation = useMutation({
+    mutationFn: async (listId: string) => {
+      if (isOnline()) {
+        await supabase.from('shared_list').delete().eq('id', listId)
+        const newList = list.filter((x) => x.id !== listId)
+        await cacheSharedList(newList.map((x) => ({
+          id: x.id,
+          movie_id: x.movie_id,
+          added_by: x.added_by,
+          added_at: x.added_at,
+          position: x.position,
+        })))
+      } else {
+        await addToSyncQueue('shared_list_delete', { id: listId })
+        await db.sharedList.delete(listId)
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sharedList'] }),
+  })
+
   return {
     list,
     isLoading,
     add: addMutation.mutateAsync,
     addError: addMutation.error,
     removeAsWatched: removeAsWatchedMutation.mutateAsync,
+    removeFromList: removeFromListMutation.mutateAsync,
     isFull: list.length >= 7,
   }
 }

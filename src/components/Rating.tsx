@@ -25,7 +25,7 @@ export default function Rating({ movieId, userId }: RatingProps) {
             if (v === '') return
             upsert.mutate(Number(v))
           }}
-          className="rounded border border-gray-600 bg-gray-700 text-gray-100 px-2 py-1 text-sm"
+          className="rounded border border-deep-border bg-deep-input text-gray-100 px-2 py-1 text-sm"
         >
           <option value="">—</option>
           {RATING_OPTIONS.map((n) => (
@@ -34,10 +34,10 @@ export default function Rating({ movieId, userId }: RatingProps) {
             </option>
           ))}
         </select>
-        <span className="text-sm text-gray-400">/ 10</span>
+        <span className="text-sm text-deep-muted">/ 10</span>
       </div>
       {average != null && (
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-deep-muted">
           Average rating: <strong>{Number(average).toFixed(1)}</strong> / 10
         </p>
       )}

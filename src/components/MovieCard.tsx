@@ -20,9 +20,9 @@ export default function MovieCard({ movie, subtitle, actions }: MovieCardProps) 
   const poster = posterUrl(movie.poster_path)
 
   return (
-    <div className="bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-700">
+    <div className="bg-deep-surface rounded-lg shadow overflow-hidden border border-deep-border">
       <Link to={`/movie/${movie.id}`} className="block">
-        <div className="aspect-[2/3] bg-gray-700 relative">
+        <div className="aspect-[2/3] bg-deep-input relative">
           {poster ? (
             <img
               src={poster}
@@ -30,7 +30,7 @@ export default function MovieCard({ movie, subtitle, actions }: MovieCardProps) 
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-500 text-sm">
+            <div className="w-full h-full flex items-center justify-center text-deep-muted text-sm">
               No poster
             </div>
           )}
@@ -38,7 +38,7 @@ export default function MovieCard({ movie, subtitle, actions }: MovieCardProps) 
         <div className="p-3">
           <h3 className="font-medium text-gray-100 truncate">{movie.title}</h3>
           {movie.release_date && (
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-deep-muted">
               {new Date(movie.release_date).getFullYear()}
               {movie.runtime != null && movie.runtime > 0 && (
                 <> · {formatRuntime(movie.runtime)}</>
