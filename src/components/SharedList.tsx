@@ -45,31 +45,31 @@ export default function SharedList() {
     getMovieById(entry.movie_id).then(setMovieDetail)
   }
 
-  if (isLoading) return <p className="text-gray-600">Loading list...</p>
+  if (isLoading) return <p className="text-gray-400">Loading list...</p>
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-lg font-semibold text-gray-100">
           Shared watchlist ({list.length}/{LIST_MAX})
         </h2>
         {!isFull && (
           <button
             type="button"
             onClick={() => setSearching(!searching)}
-            className="text-sm text-indigo-600 hover:text-indigo-700"
+            className="text-sm text-indigo-400 hover:text-indigo-300"
           >
             {searching ? 'Cancel' : 'Add movie'}
           </button>
         )}
       </div>
       {isFull && !searching && (
-        <p className="text-sm text-amber-700 mb-2">
+        <p className="text-sm text-amber-400 mb-2">
           List is full. Mark a movie as watched to add more.
         </p>
       )}
       {addError && (
-        <p className="text-sm text-red-600 mb-2">
+        <p className="text-sm text-red-400 mb-2">
           {addError instanceof Error ? addError.message : 'Failed to add'}
         </p>
       )}
@@ -90,25 +90,25 @@ export default function SharedList() {
         ))}
       </ul>
       {movieDetail && detailEntry && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-10">
-          <div className="bg-white rounded-lg max-w-md w-full p-4 max-h-[80vh] overflow-auto">
-            <h3 className="font-semibold text-lg">{movieDetail.title}</h3>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-10">
+          <div className="bg-gray-800 border border-gray-700 rounded-lg max-w-md w-full p-4 max-h-[80vh] overflow-auto">
+            <h3 className="font-semibold text-lg text-gray-100">{movieDetail.title}</h3>
             {movieDetail.runtime != null && movieDetail.runtime > 0 && (
-              <p className="text-sm text-gray-600">Runtime: {formatRuntime(movieDetail.runtime)}</p>
+              <p className="text-sm text-gray-400">Runtime: {formatRuntime(movieDetail.runtime)}</p>
             )}
-            <p className="text-sm text-gray-700 mt-2">{movieDetail.overview}</p>
+            <p className="text-sm text-gray-300 mt-2">{movieDetail.overview}</p>
             <div className="mt-4 flex gap-2">
               <button
                 type="button"
                 onClick={() => handleMarkWatched(detailEntry.id, detailEntry.movie_id)}
-                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-500"
               >
                 Mark watched
               </button>
               <button
                 type="button"
                 onClick={() => { setMovieDetail(null); setDetailEntry(null); }}
-                className="px-4 py-2 border border-gray-300 rounded"
+                className="px-4 py-2 border border-gray-600 text-gray-300 rounded hover:bg-gray-700"
               >
                 Close
               </button>
@@ -139,32 +139,32 @@ function SharedListRow({
   const poster = posterUrl(movie.poster_path)
 
   return (
-    <li className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg p-3">
-      <div className="w-12 h-18 flex-shrink-0 bg-gray-200 rounded overflow-hidden">
+    <li className="flex items-center gap-3 bg-gray-800 border border-gray-700 rounded-lg p-3">
+      <div className="w-12 h-18 flex-shrink-0 bg-gray-700 rounded overflow-hidden">
         {poster ? (
           <img src={poster} alt={movie.title} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">—</div>
+          <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">—</div>
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-gray-900 truncate">{movie.title}</p>
+        <p className="font-medium text-gray-100 truncate">{movie.title}</p>
         {movie.runtime != null && movie.runtime > 0 && (
-          <p className="text-sm text-gray-500">{formatRuntime(movie.runtime)}</p>
+          <p className="text-sm text-gray-400">{formatRuntime(movie.runtime)}</p>
         )}
       </div>
       <div className="flex gap-2">
         <button
           type="button"
           onClick={() => onShowDetail(entry)}
-          className="text-sm text-indigo-600 hover:text-indigo-700"
+          className="text-sm text-indigo-400 hover:text-indigo-300"
         >
           Info
         </button>
         <button
           type="button"
           onClick={() => onMarkWatched(entry.id, entry.movie_id)}
-          className="text-sm text-green-600 hover:text-green-700"
+          className="text-sm text-green-400 hover:text-green-300"
         >
           Mark watched
         </button>

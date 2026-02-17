@@ -34,14 +34,14 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-      <div className="w-full max-w-sm bg-white rounded-lg shadow p-6">
-        <h1 className="text-xl font-semibold text-center mb-4">
+    <div className="min-h-screen flex items-center justify-center bg-gray-900 p-4">
+      <div className="w-full max-w-sm bg-gray-800 rounded-lg shadow-xl border border-gray-700 p-6">
+        <h1 className="text-xl font-semibold text-center mb-4 text-gray-100">
           {isSignUp ? 'Create account' : 'Sign in'}
         </h1>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="block text-sm font-medium text-gray-300">
               Email
             </label>
             <input
@@ -50,11 +50,11 @@ export default function Auth() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
+              className="mt-1 block w-full rounded border border-gray-600 bg-gray-700 text-gray-100 px-3 py-2 placeholder-gray-500"
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="password" className="block text-sm font-medium text-gray-300">
               Password
             </label>
             <input
@@ -64,16 +64,16 @@ export default function Auth() {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
+              className="mt-1 block w-full rounded border border-gray-600 bg-gray-700 text-gray-100 px-3 py-2 placeholder-gray-500"
             />
           </div>
           {error && (
-            <p className="text-sm text-red-600">{error}</p>
+            <p className="text-sm text-red-400">{error}</p>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2 px-4 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50"
+            className="w-full py-2 px-4 bg-indigo-600 text-white rounded hover:bg-indigo-500 disabled:opacity-50"
           >
             {loading ? 'Please wait...' : isSignUp ? 'Sign up' : 'Sign in'}
           </button>
@@ -84,7 +84,7 @@ export default function Auth() {
             setIsSignUp((v) => !v)
             setError(null)
           }}
-          className="mt-4 w-full text-sm text-gray-600 hover:text-gray-900"
+          className="mt-4 w-full text-sm text-gray-400 hover:text-gray-100"
         >
           {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
         </button>

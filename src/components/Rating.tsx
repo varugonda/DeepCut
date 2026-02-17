@@ -17,7 +17,7 @@ export default function Rating({ movieId, userId }: RatingProps) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-medium">Your rating:</span>
+        <span className="text-sm font-medium text-gray-300">Your rating:</span>
         <select
           value={userRating?.rating ?? ''}
           onChange={(e) => {
@@ -25,7 +25,7 @@ export default function Rating({ movieId, userId }: RatingProps) {
             if (v === '') return
             upsert.mutate(Number(v))
           }}
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="rounded border border-gray-600 bg-gray-700 text-gray-100 px-2 py-1 text-sm"
         >
           <option value="">—</option>
           {RATING_OPTIONS.map((n) => (
@@ -34,10 +34,10 @@ export default function Rating({ movieId, userId }: RatingProps) {
             </option>
           ))}
         </select>
-        <span className="text-sm text-gray-500">/ 10</span>
+        <span className="text-sm text-gray-400">/ 10</span>
       </div>
       {average != null && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-gray-400">
           Average rating: <strong>{Number(average).toFixed(1)}</strong> / 10
         </p>
       )}

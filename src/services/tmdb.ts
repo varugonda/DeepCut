@@ -76,13 +76,19 @@ function mapCast(credits: TMDBCredits | null): CastMember[] {
 
 /** Fetch from TMDB and upsert into Supabase (including runtime). Returns our Movie. */
 export async function fetchAndCacheMovie(tmdbId: number): Promise<Movie | null> {
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'tmdb.ts:fetchAndCacheMovie',message:'entry',data:{tmdbId},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
+  // #endregion
   const [details, credits] = await Promise.all([
     getMovieDetails(tmdbId),
     getMovieCredits(tmdbId),
   ])
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'tmdb.ts:fetchAndCacheMovie after TMDB',message:'details result',data:{detailsNull:!details},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
+  // #endregion
   if (!details) return null
 
-  const cast = mapCast(credits)
+  const cast_members = mapCast(credits)
   const row = {
     tmdb_id: details.id,
     title: details.title,
@@ -90,7 +96,7 @@ export async function fetchAndCacheMovie(tmdbId: number): Promise<Movie | null> 
     overview: details.overview ?? null,
     release_date: details.release_date || null,
     runtime: details.runtime ?? null,
-    cast,
+    cast_members,
     metadata: {
       tagline: (details as unknown as Record<string, unknown>).tagline,
       vote_average: (details as unknown as Record<string, unknown>).vote_average,
@@ -99,7 +105,7 @@ export async function fetchAndCacheMovie(tmdbId: number): Promise<Movie | null> 
 
   const { data: existing } = await supabase
     .from('movies')
-    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast, metadata, created_at')
+    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast_members, metadata, created_at')
     .eq('tmdb_id', tmdbId)
     .single()
 
@@ -112,7 +118,7 @@ export async function fetchAndCacheMovie(tmdbId: number): Promise<Movie | null> 
         overview: row.overview,
         release_date: row.release_date,
         runtime: row.runtime,
-        cast: row.cast,
+        cast_members: row.cast_members,
         metadata: row.metadata,
       })
       .eq('id', existing.id)
@@ -122,9 +128,12 @@ export async function fetchAndCacheMovie(tmdbId: number): Promise<Movie | null> 
   const { data: inserted, error } = await supabase
     .from('movies')
     .insert(row)
-    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast, metadata, created_at')
+    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast_members, metadata, created_at')
     .single()
 
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'tmdb.ts:fetchAndCacheMovie insert',message:'supabase insert',data:{insertError:error?.message,insertCode:error?.code,hasInserted:!!inserted},timestamp:Date.now(),hypothesisId:'H3'})}).catch(()=>{});
+  // #endregion
   if (error || !inserted) return null
   return inserted as Movie
 }
@@ -133,7 +142,7 @@ export async function fetchAndCacheMovie(tmdbId: number): Promise<Movie | null> 
 export async function getMovieById(id: string): Promise<Movie | null> {
   const { data, error } = await supabase
     .from('movies')
-    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast, metadata, created_at')
+    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast_members, metadata, created_at')
     .eq('id', id)
     .single()
   if (error || !data) return null
@@ -142,11 +151,21 @@ export async function getMovieById(id: string): Promise<Movie | null> {
 
 /** Get or create movie in our DB by tmdb_id (fetches from TMDB if missing). */
 export async function ensureMovie(tmdbId: number): Promise<Movie | null> {
-  const { data } = await supabase
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'tmdb.ts:ensureMovie',message:'entry',data:{tmdbId},timestamp:Date.now(),hypothesisId:'H4'})}).catch(()=>{});
+  // #endregion
+  const { data, error } = await supabase
     .from('movies')
-    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast, metadata, created_at')
+    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast_members, metadata, created_at')
     .eq('tmdb_id', tmdbId)
     .single()
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'tmdb.ts:ensureMovie after select',message:'supabase select',data:{foundInSupabase:!!data,errorCode:error?.code,errorMessage:error?.message},timestamp:Date.now(),hypothesisId:'H4'})}).catch(()=>{});
+  // #endregion
   if (data) return data as Movie
-  return fetchAndCacheMovie(tmdbId)
+  const fetched = await fetchAndCacheMovie(tmdbId)
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'tmdb.ts:ensureMovie after fetch',message:'fetchAndCacheMovie result',data:{hasMovie:!!fetched},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
+  // #endregion
+  return fetched
 }

@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS movies (
   overview text,
   release_date date,
   runtime integer, -- duration in minutes
-  cast jsonb DEFAULT '[]',
+  cast_members jsonb DEFAULT '[]',
   metadata jsonb DEFAULT '{}',
   created_at timestamptz DEFAULT now()
 );

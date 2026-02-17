@@ -62,21 +62,21 @@ export default function Profile() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold mb-4">
+      <h1 className="text-xl font-semibold mb-4 text-gray-100">
         {isOwnProfile ? 'My profile' : 'User profile'}
       </h1>
       {isOwnProfile && user?.email && (
-        <p className="text-gray-600 mb-4">{user.email}</p>
+        <p className="text-gray-400 mb-4">{user.email}</p>
       )}
-      <div className="mb-6 flex gap-4 text-sm">
-        <span className="text-gray-600">Rated: <strong>{totalRated}</strong> movies</span>
+      <div className="mb-6 flex gap-4 text-sm text-gray-400">
+        <span>Rated: <strong className="text-gray-200">{totalRated}</strong> movies</span>
         {avgRating != null && (
-          <span className="text-gray-600">Avg rating given: <strong>{avgRating.toFixed(1)}</strong></span>
+          <span>Avg rating given: <strong className="text-gray-200">{avgRating.toFixed(1)}</strong></span>
         )}
       </div>
 
       <section className="mb-8">
-        <h2 className="text-lg font-medium mb-3">Rated movies</h2>
+        <h2 className="text-lg font-medium mb-3 text-gray-100">Rated movies</h2>
         {ratingsLoading ? (
           <p className="text-gray-500">Loading...</p>
         ) : ratings.length === 0 ? (
@@ -84,10 +84,10 @@ export default function Profile() {
         ) : (
           <ul className="space-y-3">
             {ratings.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg p-3">
+              <li key={r.id} className="flex items-center gap-3 bg-gray-800 border border-gray-700 rounded-lg p-3">
                 {r.movies && (
                   <>
-                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-gray-200">
+                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-gray-700">
                       {r.movies.poster_path ? (
                         <img
                           src={posterUrl(r.movies.poster_path) ?? ''}
@@ -95,14 +95,14 @@ export default function Profile() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">—</div>
+                        <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">—</div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Link to={`/movie/${r.movies.id}`} className="font-medium text-indigo-600 hover:text-indigo-700 truncate block">
+                      <Link to={`/movie/${r.movies.id}`} className="font-medium text-indigo-400 hover:text-indigo-300 truncate block">
                         {r.movies.title}
                       </Link>
-                      <p className="text-sm text-gray-500">Your rating: {r.rating}/10</p>
+                      <p className="text-sm text-gray-400">Your rating: {r.rating}/10</p>
                     </div>
                   </>
                 )}
@@ -113,7 +113,7 @@ export default function Profile() {
       </section>
 
       <section>
-        <h2 className="text-lg font-medium mb-3">Watched movies</h2>
+        <h2 className="text-lg font-medium mb-3 text-gray-100">Watched movies</h2>
         {watchedLoading ? (
           <p className="text-gray-500">Loading...</p>
         ) : watched.length === 0 ? (
@@ -121,10 +121,10 @@ export default function Profile() {
         ) : (
           <ul className="space-y-3">
             {watched.map((w) => (
-              <li key={w.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg p-3">
+              <li key={w.id} className="flex items-center gap-3 bg-gray-800 border border-gray-700 rounded-lg p-3">
                 {w.movies && (
                   <>
-                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-gray-200">
+                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-gray-700">
                       {w.movies.poster_path ? (
                         <img
                           src={posterUrl(w.movies.poster_path) ?? ''}
@@ -132,14 +132,14 @@ export default function Profile() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">—</div>
+                        <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">—</div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Link to={`/movie/${w.movies.id}`} className="font-medium text-indigo-600 hover:text-indigo-700 truncate block">
+                      <Link to={`/movie/${w.movies.id}`} className="font-medium text-indigo-400 hover:text-indigo-300 truncate block">
                         {w.movies.title}
                       </Link>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-gray-400">
                         Watched {new Date(w.watched_at).toLocaleDateString()}
                       </p>
                     </div>

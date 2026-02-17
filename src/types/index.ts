@@ -7,7 +7,7 @@ export interface Movie {
   release_date: string | null
   /** Runtime in minutes */
   runtime: number | null
-  cast: CastMember[]
+  cast_members: CastMember[]
   metadata: Record<string, unknown>
   created_at?: string
 }

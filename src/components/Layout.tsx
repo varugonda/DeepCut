@@ -15,24 +15,24 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+    <div className="min-h-screen bg-gray-900">
+      <nav className="bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link to="/" className="font-semibold text-lg text-gray-900">
+          <Link to="/" className="font-semibold text-lg text-gray-100">
             DeepCut
           </Link>
-          <Link to="/" className="text-gray-600 hover:text-gray-900">
+          <Link to="/" className="text-gray-400 hover:text-gray-100">
             Home
           </Link>
-          <Link to="/profile" className="text-gray-600 hover:text-gray-900">
+          <Link to="/profile" className="text-gray-400 hover:text-gray-100">
             My Profile
           </Link>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-600">{user?.email}</span>
+          <span className="text-sm text-gray-400">{user?.email}</span>
           <button
             onClick={handleSignOut}
-            className="text-sm text-red-600 hover:text-red-700"
+            className="text-sm text-red-400 hover:text-red-300"
           >
             Sign out
           </button>
