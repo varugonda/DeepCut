@@ -1,0 +1,46 @@
+import { RATING_OPTIONS } from '../constants/ratings'
+import { useAverageRating } from '../hooks/useRatings'
+import { useUserRating, useUpsertRating } from '../hooks/useRatings'
+
+interface RatingProps {
+  movieId: string
+  userId: string | null
+}
+
+export default function Rating({ movieId, userId }: RatingProps) {
+  const { data: userRating } = useUserRating(movieId, userId)
+  const { data: average } = useAverageRating(movieId)
+  const upsert = useUpsertRating(movieId, userId ?? '')
+
+  if (!userId) return null
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-sm font-medium">Your rating:</span>
+        <select
+          value={userRating?.rating ?? ''}
+          onChange={(e) => {
+            const v = e.target.value
+            if (v === '') return
+            upsert.mutate(Number(v))
+          }}
+          className="rounded border border-gray-300 px-2 py-1 text-sm"
+        >
+          <option value="">—</option>
+          {RATING_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <span className="text-sm text-gray-500">/ 10</span>
+      </div>
+      {average != null && (
+        <p className="text-sm text-gray-600">
+          Average rating: <strong>{Number(average).toFixed(1)}</strong> / 10
+        </p>
+      )}
+    </div>
+  )
+}

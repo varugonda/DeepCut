@@ -1,0 +1,155 @@
+import { useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '../services/supabase'
+import { useAuth } from '../hooks/useAuth'
+import { posterUrl } from '../services/tmdb'
+import { Link } from 'react-router-dom'
+
+interface RatingRow {
+  id: string
+  movie_id: string
+  rating: number
+  rated_at: string
+  movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
+}
+
+interface WatchedRow {
+  id: string
+  movie_id: string
+  watched_at: string
+  movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
+}
+
+export default function Profile() {
+  const { userId } = useParams<{ userId?: string }>()
+  const { user } = useAuth()
+  const profileUserId = userId ?? user?.id ?? ''
+
+  const { data: ratings = [], isLoading: ratingsLoading } = useQuery({
+    queryKey: ['profileRatings', profileUserId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('ratings')
+        .select('id, movie_id, rating, rated_at, movies(id, title, poster_path, runtime)')
+        .eq('user_id', profileUserId)
+        .order('rated_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []) as unknown as RatingRow[]
+    },
+    enabled: !!profileUserId,
+  })
+
+  const { data: watched = [], isLoading: watchedLoading } = useQuery({
+    queryKey: ['profileWatched', profileUserId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('watched_movies')
+        .select('id, movie_id, watched_at, movies(id, title, poster_path, runtime)')
+        .eq('user_id', profileUserId)
+        .order('watched_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []) as unknown as WatchedRow[]
+    },
+    enabled: !!profileUserId,
+  })
+
+  const isOwnProfile = !userId || userId === user?.id
+  const totalRated = ratings.length
+  const avgRating =
+    totalRated > 0
+      ? ratings.reduce((s, r) => s + r.rating, 0) / totalRated
+      : null
+
+  return (
+    <div>
+      <h1 className="text-xl font-semibold mb-4">
+        {isOwnProfile ? 'My profile' : 'User profile'}
+      </h1>
+      {isOwnProfile && user?.email && (
+        <p className="text-gray-600 mb-4">{user.email}</p>
+      )}
+      <div className="mb-6 flex gap-4 text-sm">
+        <span className="text-gray-600">Rated: <strong>{totalRated}</strong> movies</span>
+        {avgRating != null && (
+          <span className="text-gray-600">Avg rating given: <strong>{avgRating.toFixed(1)}</strong></span>
+        )}
+      </div>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-medium mb-3">Rated movies</h2>
+        {ratingsLoading ? (
+          <p className="text-gray-500">Loading...</p>
+        ) : ratings.length === 0 ? (
+          <p className="text-gray-500">No ratings yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {ratings.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg p-3">
+                {r.movies && (
+                  <>
+                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-gray-200">
+                      {r.movies.poster_path ? (
+                        <img
+                          src={posterUrl(r.movies.poster_path) ?? ''}
+                          alt={r.movies.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">—</div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/movie/${r.movies.id}`} className="font-medium text-indigo-600 hover:text-indigo-700 truncate block">
+                        {r.movies.title}
+                      </Link>
+                      <p className="text-sm text-gray-500">Your rating: {r.rating}/10</p>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className="text-lg font-medium mb-3">Watched movies</h2>
+        {watchedLoading ? (
+          <p className="text-gray-500">Loading...</p>
+        ) : watched.length === 0 ? (
+          <p className="text-gray-500">No watched movies yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {watched.map((w) => (
+              <li key={w.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg p-3">
+                {w.movies && (
+                  <>
+                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-gray-200">
+                      {w.movies.poster_path ? (
+                        <img
+                          src={posterUrl(w.movies.poster_path) ?? ''}
+                          alt={w.movies.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">—</div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/movie/${w.movies.id}`} className="font-medium text-indigo-600 hover:text-indigo-700 truncate block">
+                        {w.movies.title}
+                      </Link>
+                      <p className="text-sm text-gray-500">
+                        Watched {new Date(w.watched_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}
