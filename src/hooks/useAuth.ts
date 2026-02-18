@@ -33,5 +33,12 @@ export function useAuth() {
     await supabase.auth.signOut()
   }
 
-  return { user, loading, signIn, signUp, signOut }
+  const updateDisplayName = async (displayName: string) => {
+    const { error } = await supabase.auth.updateUser({
+      data: { display_name: displayName.trim() || null },
+    })
+    if (error) throw error
+  }
+
+  return { user, loading, signIn, signUp, signOut, updateDisplayName }
 }

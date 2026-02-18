@@ -47,6 +47,11 @@ function formatDateAdded(iso: string): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+function formatDateAddedShort(iso: string): string {
+  const d = new Date(iso)
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
 export default function SharedList() {
   const { user } = useAuth()
   const { list, isLoading, add, addError, removeAsWatched, removeFromList, isFull } = useSharedList()
@@ -93,14 +98,14 @@ export default function SharedList() {
         {!isFull && (
           <button
             type="button"
-            onClick={() => setSearching(!searching)}
-            className="text-sm text-accent-muted hover:text-accent"
+            onClick={() => setSearching(true)}
+            className="touch-target min-h-[44px] px-3 text-sm text-accent-muted hover:text-accent rounded-lg active:bg-deep-input"
           >
-            {searching ? 'Cancel' : 'Add movie'}
+            Add movie
           </button>
         )}
       </div>
-      {isFull && !searching && (
+      {isFull && (
         <p className="text-sm text-amber-400 mb-2">
           List is full. Mark a movie as watched to add more.
         </p>
@@ -111,10 +116,41 @@ export default function SharedList() {
         </p>
       )}
       {searching && (
-        <MovieSearch
-          onSelect={handleAdd}
-          disabled={isFull}
-        />
+        <div
+          className="fixed inset-0 z-10 flex flex-col justify-end sm:justify-center sm:p-4 bg-black/70"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left)',
+            paddingRight: 'env(safe-area-inset-right)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          <div
+            className="bg-deep-surface border border-deep-border rounded-t-xl sm:rounded-lg sm:max-w-lg sm:mx-auto overflow-auto max-h-[90vh] sm:max-h-[85vh] flex flex-col"
+            role="dialog"
+            aria-modal
+            aria-label="Search movies to add"
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-deep-border shrink-0">
+              <h3 className="font-semibold text-gray-100">Add movie</h3>
+              <button
+                type="button"
+                onClick={() => setSearching(false)}
+                className="touch-target min-w-[44px] min-h-[44px] flex items-center justify-center text-deep-muted hover:text-gray-100 rounded-lg active:bg-deep-input"
+                aria-label="Close"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] overflow-auto flex-1 min-h-0">
+              <MovieSearch
+                onSelect={handleAdd}
+                disabled={isFull}
+              />
+            </div>
+          </div>
+        </div>
       )}
       <ul className="space-y-3">
         {Array.from({ length: LIST_MAX }, (_, i) => {
@@ -127,6 +163,7 @@ export default function SharedList() {
               onRemoveFromList={handleRemoveFromList}
               onShowDetail={openDetail}
               formatDateAdded={formatDateAdded}
+              formatDateAddedShort={formatDateAddedShort}
             />
           ) : (
             <EmptySlot key={`empty-${i}`} />
@@ -134,9 +171,21 @@ export default function SharedList() {
         })}
       </ul>
       {movieDetail && detailEntry && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-10">
-          <div className="bg-deep-surface border border-deep-border rounded-lg max-w-md w-full p-4 max-h-[80vh] overflow-auto">
-            <h3 className="font-semibold text-lg text-gray-100">{movieDetail.title}</h3>
+        <div
+          className="fixed inset-0 z-10 flex flex-col justify-end sm:justify-center sm:p-4 bg-black/70"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left)',
+            paddingRight: 'env(safe-area-inset-right)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          <div
+            className="bg-deep-surface border border-deep-border rounded-t-xl sm:rounded-lg sm:max-w-md sm:mx-auto overflow-auto max-h-[90vh] sm:max-h-[85vh] pt-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            role="dialog"
+            aria-modal
+            aria-label="Movie details"
+          >
+            <h3 className="font-semibold text-lg text-gray-100 pr-8">{movieDetail.title}</h3>
             {detailEntry.added_at && (
               <p className="text-sm text-deep-muted">Added {formatDateAdded(detailEntry.added_at)}</p>
             )}
@@ -144,11 +193,11 @@ export default function SharedList() {
               <p className="text-sm text-deep-muted">Runtime: {formatRuntime(movieDetail.runtime)}</p>
             )}
             <p className="text-sm text-gray-300 mt-2">{movieDetail.overview}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => handleMarkWatched(detailEntry.id, detailEntry.movie_id)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-500"
+                className="touch-target inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-500 active:bg-green-500 font-medium"
                 title="Mark watched"
                 aria-label="Mark watched"
               >
@@ -158,7 +207,7 @@ export default function SharedList() {
               <button
                 type="button"
                 onClick={() => handleRemoveFromList(detailEntry.id)}
-                className="inline-flex items-center gap-2 px-4 py-2 border border-deep-border text-gray-300 rounded hover:bg-deep-input"
+                className="touch-target inline-flex items-center justify-center gap-2 px-4 py-3 border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
                 title="Remove from list"
                 aria-label="Remove from list"
               >
@@ -168,7 +217,7 @@ export default function SharedList() {
               <button
                 type="button"
                 onClick={() => { setMovieDetail(null); setDetailEntry(null); }}
-                className="px-4 py-2 border border-deep-border text-gray-300 rounded hover:bg-deep-input"
+                className="touch-target px-4 py-3 border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
               >
                 Close
               </button>
@@ -182,7 +231,7 @@ export default function SharedList() {
 
 function EmptySlot() {
   return (
-    <li className="flex items-center gap-3 bg-deep-surface border border-dashed border-deep-border rounded-lg p-3 min-h-[4.5rem]">
+    <li className="flex items-center gap-3 bg-deep-surface border border-dashed border-deep-border rounded-lg p-3 min-h-[72px]">
       <div className="w-12 h-18 flex-shrink-0 bg-deep-input/50 rounded overflow-hidden flex items-center justify-center">
         <span className="text-deep-muted text-2xl">—</span>
       </div>
@@ -211,13 +260,14 @@ function SharedListRow({
   onRemoveFromList: (listId: string) => void
   onShowDetail: (entry: { id: string; movie_id: string; added_at?: string }) => void
   formatDateAdded: (iso: string) => string
+  formatDateAddedShort: (iso: string) => string
 }) {
   const movie = entry.movies
   if (!movie) return null
   const poster = posterUrl(movie.poster_path)
 
   return (
-    <li className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
+    <li className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3 min-h-[72px]">
       <div className="w-12 h-18 flex-shrink-0 bg-deep-input rounded overflow-hidden">
         {poster ? (
           <img src={poster} alt={movie.title} className="w-full h-full object-cover" />
@@ -226,21 +276,22 @@ function SharedListRow({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-gray-100 truncate">
-          {movie.title}
-          {movie.runtime != null && movie.runtime > 0 && (
-            <span className="text-deep-muted font-normal"> · {formatRuntime(movie.runtime)}</span>
-          )}
-        </p>
+        <p className="font-medium text-gray-100 truncate">{movie.title}</p>
+        {movie.runtime != null && movie.runtime > 0 && (
+          <p className="text-sm text-deep-muted">{formatRuntime(movie.runtime)}</p>
+        )}
         {entry.added_at && (
-          <p className="text-sm text-deep-muted">Added {formatDateAdded(entry.added_at)}</p>
+          <p className="text-sm text-deep-muted">
+            <span className="sm:hidden">Added {formatDateAddedShort(entry.added_at)}</span>
+            <span className="hidden sm:inline">Added {formatDateAdded(entry.added_at)}</span>
+          </p>
         )}
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0 shrink-0">
         <button
           type="button"
           onClick={() => onShowDetail(entry)}
-          className="p-2 text-accent-muted hover:text-accent rounded hover:bg-deep-input"
+          className="touch-target p-2 flex items-center justify-center text-accent-muted hover:text-accent rounded-lg hover:bg-deep-input active:bg-deep-input"
           title="Info"
           aria-label="Info"
         >
@@ -249,7 +300,7 @@ function SharedListRow({
         <button
           type="button"
           onClick={() => onMarkWatched(entry.id, entry.movie_id)}
-          className="p-2 text-green-400 hover:text-green-300 rounded hover:bg-deep-input"
+          className="touch-target p-2 flex items-center justify-center text-green-400 hover:text-green-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
           title="Mark watched"
           aria-label="Mark watched"
         >
@@ -258,7 +309,7 @@ function SharedListRow({
         <button
           type="button"
           onClick={() => onRemoveFromList(entry.id)}
-          className="p-2 text-deep-muted hover:text-red-400 rounded hover:bg-deep-input"
+          className="touch-target p-2 flex items-center justify-center text-deep-muted hover:text-red-400 rounded-lg hover:bg-deep-input active:bg-deep-input"
           title="Remove from list"
           aria-label="Remove from list"
         >

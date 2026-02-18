@@ -34,7 +34,14 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-deep-bg p-4">
+    <div
+        className="min-h-screen min-h-[100dvh] flex items-center justify-center bg-deep-bg p-4"
+        style={{
+          paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+          paddingRight: 'max(1rem, env(safe-area-inset-right))',
+          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
+        }}
+      >
       <div className="w-full max-w-sm bg-deep-surface rounded-lg shadow-xl border border-deep-border p-6">
         <h1 className="text-xl font-semibold text-center mb-4 text-gray-100">
           {isSignUp ? 'Create account' : 'Sign in'}
@@ -50,7 +57,7 @@ export default function Auth() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1 block w-full rounded border border-deep-border bg-deep-input text-gray-100 px-3 py-2 placeholder-deep-muted"
+              className="mt-1 block w-full rounded border border-deep-border bg-deep-input text-gray-100 px-3 py-3 text-base placeholder-deep-muted touch-target min-h-[44px]"
             />
           </div>
           <div>
@@ -64,7 +71,7 @@ export default function Auth() {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
-              className="mt-1 block w-full rounded border border-deep-border bg-deep-input text-gray-100 px-3 py-2 placeholder-deep-muted"
+              className="mt-1 block w-full rounded border border-deep-border bg-deep-input text-gray-100 px-3 py-3 text-base placeholder-deep-muted touch-target min-h-[44px]"
             />
           </div>
           {error && (
@@ -73,7 +80,7 @@ export default function Auth() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2 px-4 bg-accent text-deep-bg rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
+            className="w-full touch-target min-h-[48px] py-3 px-4 bg-accent text-deep-bg rounded-lg hover:bg-accent-hover active:bg-accent-hover disabled:opacity-50 font-medium"
           >
             {loading ? 'Please wait...' : isSignUp ? 'Sign up' : 'Sign in'}
           </button>
@@ -84,7 +91,7 @@ export default function Auth() {
             setIsSignUp((v) => !v)
             setError(null)
           }}
-          className="mt-4 w-full text-sm text-deep-muted hover:text-gray-100"
+          className="mt-4 w-full touch-target min-h-[44px] flex items-center justify-center text-sm text-deep-muted hover:text-gray-100"
         >
           {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
         </button>

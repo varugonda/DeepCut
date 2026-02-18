@@ -25,7 +25,7 @@ export default function Rating({ movieId, userId }: RatingProps) {
             if (v === '') return
             upsert.mutate(Number(v))
           }}
-          className="rounded border border-deep-border bg-deep-input text-gray-100 px-2 py-1 text-sm"
+          className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-2 text-base min-h-[44px]"
         >
           <option value="">—</option>
           {RATING_OPTIONS.map((n) => (

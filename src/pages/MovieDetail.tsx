@@ -33,12 +33,15 @@ export default function MovieDetail() {
   const poster = posterUrl(movie.poster_path, 'w500')
 
   return (
-    <div className="max-w-2xl">
-      <Link to="/" className="text-sm text-accent-muted hover:text-accent mb-4 inline-block">
+    <div className="max-w-2xl w-full">
+      <Link
+        to="/"
+        className="touch-target min-h-[44px] inline-flex items-center text-sm text-accent-muted hover:text-accent mb-4 -ml-1 px-1"
+      >
         ← Back
       </Link>
-      <div className="flex gap-6 flex-wrap">
-        <div className="w-40 flex-shrink-0">
+      <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
+        <div className="w-full sm:w-40 flex-shrink-0 mx-auto sm:mx-0">
           {poster ? (
             <img src={poster} alt={movie.title} className="w-full rounded-lg shadow" />
           ) : (
@@ -48,7 +51,7 @@ export default function MovieDetail() {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold text-gray-100">{movie.title}</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-gray-100">{movie.title}</h1>
           {movie.release_date && (
             <p className="text-deep-muted">{new Date(movie.release_date).getFullYear()}</p>
           )}
@@ -63,7 +66,7 @@ export default function MovieDetail() {
               Cast: {movie.cast_members.slice(0, 5).map((c) => c.name).join(', ')}
             </p>
           )}
-          <div className="mt-4">
+          <div className="mt-4 pb-4">
             <Rating movieId={movie.id} userId={user?.id ?? null} />
           </div>
         </div>

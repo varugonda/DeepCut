@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../services/supabase'
@@ -22,8 +23,12 @@ interface WatchedRow {
 
 export default function Profile() {
   const { userId } = useParams<{ userId?: string }>()
-  const { user } = useAuth()
+  const { user, updateDisplayName } = useAuth()
   const profileUserId = userId ?? user?.id ?? ''
+  const [displayNameEdit, setDisplayNameEdit] = useState('')
+  const [savingName, setSavingName] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
+  const currentDisplayName = (user?.user_metadata?.display_name as string) ?? ''
 
   const { data: ratings = [], isLoading: ratingsLoading } = useQuery({
     queryKey: ['profileRatings', profileUserId],
@@ -60,6 +65,21 @@ export default function Profile() {
       ? ratings.reduce((s, r) => s + r.rating, 0) / totalRated
       : null
 
+  const handleSaveDisplayName = async () => {
+    if (!isOwnProfile) return
+    const value = displayNameEdit.trim()
+    setSavingName(true)
+    setNameError(null)
+    try {
+      await updateDisplayName(value)
+      setDisplayNameEdit('')
+    } catch (e) {
+      setNameError(e instanceof Error ? e.message : 'Failed to update name')
+    } finally {
+      setSavingName(false)
+    }
+  }
+
   return (
     <div>
       <h1 className="text-xl font-semibold mb-4 text-gray-100">
@@ -68,6 +88,34 @@ export default function Profile() {
       {isOwnProfile && user?.email && (
         <p className="text-deep-muted mb-4">{user.email}</p>
       )}
+
+      {isOwnProfile && (
+        <section className="mb-6">
+          <h2 className="text-lg font-medium mb-2 text-gray-100">Display name</h2>
+          <p className="text-sm text-deep-muted mb-2">
+            Shown in the nav and on your profile. Leave blank to use your email.
+          </p>
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              value={displayNameEdit !== '' ? displayNameEdit : currentDisplayName}
+              onChange={(e) => setDisplayNameEdit(e.target.value)}
+              placeholder="Display name"
+              className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-3 text-base w-full sm:w-64 min-h-[44px] placeholder-deep-muted"
+            />
+            <button
+              type="button"
+              onClick={handleSaveDisplayName}
+              disabled={savingName}
+              className="touch-target min-h-[44px] px-4 py-3 border border-accent-muted text-accent rounded-lg hover:bg-deep-input active:bg-deep-input disabled:opacity-50 shrink-0"
+            >
+              {savingName ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+          {nameError && <p className="text-sm text-red-400 mt-1">{nameError}</p>}
+        </section>
+      )}
+
       <div className="mb-6 flex gap-4 text-sm text-deep-muted">
         <span>Rated: <strong className="text-gray-200">{totalRated}</strong> movies</span>
         {avgRating != null && (

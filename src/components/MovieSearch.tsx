@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { searchMovies } from '../services/tmdb'
 import MovieCard from './MovieCard'
+
+const DEBOUNCE_MS = 400
+const MIN_QUERY_LENGTH = 2
 
 interface TMDBResult {
   id: number
@@ -20,41 +23,51 @@ export default function MovieSearch({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<TMDBResult[]>([])
   const [loading, setLoading] = useState(false)
+  const searchIdRef = useRef(0)
 
-  const handleSearch = async () => {
-    if (!query.trim()) return
-    setLoading(true)
-    try {
-      const data = await searchMovies(query.trim())
-      setResults(data)
-    } catch {
+  useEffect(() => {
+    const trimmed = query.trim()
+    if (trimmed.length < MIN_QUERY_LENGTH) {
       setResults([])
-    } finally {
       setLoading(false)
+      return
     }
-  }
+
+    const timeoutId = window.setTimeout(async () => {
+      const id = ++searchIdRef.current
+      setLoading(true)
+      try {
+        const data = await searchMovies(trimmed)
+        if (id === searchIdRef.current) setResults(data)
+      } catch {
+        if (id === searchIdRef.current) setResults([])
+      } finally {
+        if (id === searchIdRef.current) setLoading(false)
+      }
+    }, DEBOUNCE_MS)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [query])
 
   return (
     <div>
-      <div className="flex gap-2 mb-4">
+      <div className="mb-4">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           placeholder="Search movies..."
-          className="flex-1 rounded border border-deep-border bg-deep-input text-gray-100 px-3 py-2 placeholder-deep-muted"
+          autoComplete="off"
+          className="w-full min-w-0 rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-3 text-base placeholder-deep-muted touch-target min-h-[44px]"
         />
-        <button
-          type="button"
-          onClick={handleSearch}
-          disabled={loading}
-          className="px-4 py-2 bg-accent text-deep-bg rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
-        >
-          Search
-        </button>
+        {query.trim().length > 0 && query.trim().length < MIN_QUERY_LENGTH && (
+          <p className="mt-1 text-sm text-deep-muted">Type at least {MIN_QUERY_LENGTH} characters</p>
+        )}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      {loading && (
+        <p className="text-sm text-deep-muted mb-3">Searching…</p>
+      )}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
         {results.map((r) => (
           <div key={r.id}>
             <MovieCard
@@ -74,7 +87,7 @@ export default function MovieSearch({
                   type="button"
                   onClick={() => onSelect(r.id)}
                   disabled={disabled}
-                  className="w-full py-1.5 text-sm bg-accent text-deep-bg rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
+                  className="w-full touch-target min-h-[44px] py-2.5 text-sm bg-accent text-deep-bg rounded-lg hover:bg-accent-hover active:bg-accent-hover disabled:opacity-50 font-medium"
                 >
                   Add to list
                 </button>
@@ -83,6 +96,9 @@ export default function MovieSearch({
           </div>
         ))}
       </div>
+      {!loading && query.trim().length >= MIN_QUERY_LENGTH && results.length === 0 && (
+        <p className="text-sm text-deep-muted mt-3">No movies found. Try a different search.</p>
+      )}
     </div>
   )
 }
