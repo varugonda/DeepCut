@@ -83,10 +83,6 @@ export default function Profile() {
       ? numericRatings.reduce((s, r) => s + r.rating, 0) / numericRatings.length
       : null
 
-  const totalWatchTimeMinutes = watched.reduce(
-    (sum, w) => sum + (w.movies?.runtime ?? 0),
-    0
-  )
   const hit = numericRatings.length > 0
     ? numericRatings.reduce((best, r) => (r.rating > best.rating ? r : best), numericRatings[0])
     : null
@@ -133,6 +129,18 @@ export default function Profile() {
       })
     }
     return [...byMovie.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  })()
+
+  // Sum runtime once per movie (no dupes); include all entries (rated or unrated).
+  const totalWatchTimeMinutes = (() => {
+    const runtimeByMovieId = new Map<string, number>()
+    for (const entry of watchedMoviesMerged) {
+      const rt = entry.movie.runtime ?? 0
+      if (rt > 0 && !runtimeByMovieId.has(entry.movie_id)) {
+        runtimeByMovieId.set(entry.movie_id, rt)
+      }
+    }
+    return [...runtimeByMovieId.values()].reduce((a, b) => a + b, 0)
   })()
 
   const handleSaveDisplayName = async () => {
