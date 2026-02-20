@@ -14,27 +14,53 @@ export default function Rating({ movieId, userId }: RatingProps) {
 
   if (!userId) return null
 
+  const isDNF = userRating?.rating === -1
+
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-medium text-gray-300">Your rating:</span>
-        <select
-          value={userRating?.rating ?? ''}
-          onChange={(e) => {
-            const v = e.target.value
-            if (v === '') return
-            upsert.mutate(Number(v))
-          }}
-          className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-2 text-base min-h-[44px]"
-        >
-          <option value="">—</option>
-          {RATING_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <span className="text-sm text-deep-muted">/ 10</span>
+        {isDNF ? (
+          <>
+            <span className="text-sm font-medium text-gray-300">DNF</span>
+            <select
+              value={userRating?.rating ?? ''}
+              onChange={(e) => {
+                const v = e.target.value
+                if (v === '') return
+                upsert.mutate(Number(v))
+              }}
+              className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-2 text-base min-h-[44px]"
+            >
+              <option value="">—</option>
+              {RATING_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n === -1 ? 'DNF' : n}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <>
+            <span className="text-sm font-medium text-gray-300">Your rating:</span>
+            <select
+              value={userRating?.rating ?? ''}
+              onChange={(e) => {
+                const v = e.target.value
+                if (v === '') return
+                upsert.mutate(Number(v))
+              }}
+              className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-2 text-base min-h-[44px]"
+            >
+              <option value="">—</option>
+              {RATING_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n === -1 ? 'DNF' : n}
+                </option>
+              ))}
+            </select>
+            <span className="text-sm text-deep-muted">/ 10</span>
+          </>
+        )}
       </div>
       {average != null && (
         <p className="text-sm text-deep-muted">

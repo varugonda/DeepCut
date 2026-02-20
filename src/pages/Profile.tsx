@@ -166,7 +166,15 @@ export default function Profile() {
                       <Link to={`/movie/${r.movies.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
                         {r.movies.title}
                       </Link>
-                      <p className="text-sm text-deep-muted">{isOwnProfile ? 'Your rating' : 'Rating'}: {r.rating}/10</p>
+                      <p className="text-sm text-deep-muted">
+                        {r.rating === -1 ? (
+                          'DNF'
+                        ) : (
+                          <>
+                            {isOwnProfile ? 'Your rating' : 'Rating'}: {r.rating}/10
+                          </>
+                        )}
+                      </p>
                     </div>
                   </>
                 )}

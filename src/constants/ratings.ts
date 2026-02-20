@@ -3,9 +3,9 @@ export const RATING_MIN = 1
 export const RATING_MAX = 10
 export const RATING_STEP = 0.5
 
-/** All valid rating values for dropdown/slider (1, 1.5, 2, …, 10) */
+/** All valid rating values for dropdown/slider (-1 for DNF, then 1, 1.5, 2, …, 10) */
 export const RATING_OPTIONS: number[] = (() => {
-  const options: number[] = []
+  const options: number[] = [-1] // DNF option first
   for (let v = RATING_MIN; v <= RATING_MAX; v += RATING_STEP) {
     options.push(Number(v.toFixed(1)))
   }
