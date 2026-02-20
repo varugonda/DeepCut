@@ -1,8 +1,9 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { getMovieById } from '../services/tmdb'
+import { getMovieByTmdbId } from '../services/tmdb'
 import { posterUrl } from '../services/tmdb'
 import { supabase } from '../services/supabase'
+import { parseMovieSlug } from '../utils/routes'
 import { useAuth } from '../hooks/useAuth'
 import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
 import Rating from '../components/Rating'
@@ -16,28 +17,29 @@ function formatRuntime(minutes: number | null): string {
 }
 
 export default function MovieDetail() {
-  const { movieId } = useParams<{ movieId: string }>()
+  const { slug } = useParams<{ slug: string }>()
+  const tmdbId = slug != null ? parseMovieSlug(slug) : null
   const { user } = useAuth()
   const { data: movie, isLoading } = useQuery({
-    queryKey: ['movie', movieId],
-    queryFn: () => getMovieById(movieId!),
-    enabled: !!movieId,
+    queryKey: ['movie', tmdbId],
+    queryFn: () => getMovieByTmdbId(tmdbId!),
+    enabled: tmdbId != null,
   })
 
   const { data: watchedRow } = useQuery({
-    queryKey: ['watchedMovieRow', user?.id, movieId],
+    queryKey: ['watchedMovieRow', user?.id, movie?.id],
     queryFn: async () => {
-      if (!user?.id || !movieId) return null
+      if (!user?.id || !movie?.id) return null
       const { data, error } = await supabase
         .from('watched_movies')
         .select('id')
         .eq('user_id', user.id)
-        .eq('movie_id', movieId)
+        .eq('movie_id', movie.id)
         .maybeSingle()
       if (error) return null
       return data as { id: string } | null
     },
-    enabled: !!user?.id && !!movieId,
+    enabled: !!user?.id && !!movie?.id,
   })
 
   const removeFromWatched = useRemoveFromWatched(user?.id ?? null)

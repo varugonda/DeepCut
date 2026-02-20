@@ -22,7 +22,7 @@ export default function MovieCard({ movie, subtitle, actions }: MovieCardProps) 
 
   return (
     <div className="bg-deep-surface rounded-lg shadow overflow-hidden border border-deep-border">
-      <Link to={movieDetailPath(movie.id, movie.title)} className="block">
+      <Link to={movieDetailPath(movie.title, movie.tmdb_id)} className="block">
         <div className="aspect-[2/3] bg-deep-input relative">
           {poster ? (
             <img

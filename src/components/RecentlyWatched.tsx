@@ -14,7 +14,7 @@ interface WatchedRow {
   id: string
   movie_id: string
   watched_at: string
-  movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
+  movies: { id: string; tmdb_id: number; title: string; poster_path: string | null; runtime: number | null } | null
 }
 
 function daysAgo(date: string): number {
@@ -34,7 +34,7 @@ export default function RecentlyWatched() {
       if (!user?.id) return []
       const { data, error } = await supabase
         .from('watched_movies')
-        .select('id, movie_id, watched_at, movies(id, title, poster_path, runtime)')
+        .select('id, movie_id, watched_at, movies(id, tmdb_id, title, poster_path, runtime)')
         .eq('user_id', user.id)
         .gte('watched_at', since)
         .order('watched_at', { ascending: false })
@@ -65,7 +65,7 @@ export default function RecentlyWatched() {
                 className="flex flex-col sm:flex-row gap-3 sm:gap-4 p-4 bg-deep-surface border border-deep-border rounded-lg"
               >
                 <Link
-                  to={movieDetailPath(movie.id, movie.title)}
+                  to={movieDetailPath(movie.title, movie.tmdb_id)}
                   className="flex items-center gap-3 shrink-0 min-w-0"
                 >
                   <div className="w-16 h-24 flex-shrink-0 rounded overflow-hidden bg-deep-input">

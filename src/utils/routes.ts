@@ -12,11 +12,22 @@ export function slugifyTitle(title: string): string {
     .replace(/^-|-$/g, '') || 'movie'
 }
 
+/** Build slug for movie URL: title-slug--tmdb_id (unique, no uuid in URL). */
+export function movieSlug(title: string, tmdbId: number): string {
+  return `${slugifyTitle(title)}--${tmdbId}`
+}
+
 /**
- * Path for the movie detail page: /movie/:id/:titleSlug (titleSlug optional for backwards compatibility).
+ * Path for the movie detail page: /movie/:slug (slug = title--tmdb_id, no uuid).
  */
-export function movieDetailPath(movieId: string, title?: string | null): string {
-  const base = `/movie/${movieId}`
-  if (title) return `${base}/${slugifyTitle(title)}`
-  return base
+export function movieDetailPath(title: string, tmdbId: number): string {
+  return `/movie/${movieSlug(title, tmdbId)}`
+}
+
+/** Parse movie slug to tmdb_id; returns null if invalid. */
+export function parseMovieSlug(slug: string): number | null {
+  const last = slug.lastIndexOf('--')
+  if (last === -1) return null
+  const num = parseInt(slug.slice(last + 2), 10)
+  return Number.isNaN(num) ? null : num
 }
