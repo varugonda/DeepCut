@@ -8,7 +8,7 @@ import { movieDetailPath } from '../utils/routes'
 interface RatingRow {
   movie_id: string
   rating: number
-  movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
+  movies: { id: string; tmdb_id: number; title: string; poster_path: string | null; runtime: number | null } | null
 }
 
 interface RankedMovie {
