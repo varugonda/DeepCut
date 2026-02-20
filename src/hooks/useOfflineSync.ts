@@ -14,6 +14,7 @@ export function useOfflineSync() {
       queryClient.invalidateQueries({ queryKey: ['sharedList'] })
       queryClient.invalidateQueries({ queryKey: ['profileRatings'] })
       queryClient.invalidateQueries({ queryKey: ['profileWatched'] })
+      queryClient.invalidateQueries({ queryKey: ['recentlyWatched'] })
     }
 
     runSync()
@@ -25,6 +26,7 @@ export function useOfflineSync() {
       queryClient.invalidateQueries({ queryKey: ['sharedList'] })
       queryClient.invalidateQueries({ queryKey: ['profileRatings'] })
       queryClient.invalidateQueries({ queryKey: ['profileWatched'] })
+      queryClient.invalidateQueries({ queryKey: ['recentlyWatched'] })
     }
 
     window.addEventListener('online', handleOnline)

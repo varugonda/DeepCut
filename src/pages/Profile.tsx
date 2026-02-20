@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../services/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
 import { posterUrl } from '../services/tmdb'
 import { Link } from 'react-router-dom'
 
@@ -73,6 +74,7 @@ export default function Profile() {
   })
 
   const isOwnProfile = !userId || userId === user?.id
+  const removeFromWatched = useRemoveFromWatched(isOwnProfile ? user?.id ?? null : null)
   const totalRated = ratings.length
   const avgRating =
     totalRated > 0
@@ -204,6 +206,16 @@ export default function Profile() {
                       <p className="text-sm text-deep-muted">
                         Watched {new Date(w.watched_at).toLocaleDateString()}
                       </p>
+                      {isOwnProfile && (
+                        <button
+                          type="button"
+                          onClick={() => removeFromWatched.mutate(w.id)}
+                          disabled={removeFromWatched.isPending}
+                          className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
+                        >
+                          {removeFromWatched.isPending ? '…' : 'Remove'}
+                        </button>
+                      )}
                     </div>
                   </>
                 )}

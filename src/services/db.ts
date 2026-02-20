@@ -26,7 +26,7 @@ export interface RatingRecord {
 
 export interface SyncQueueItem {
   id?: number
-  op: 'shared_list_insert' | 'shared_list_delete' | 'watched_movies_insert' | 'ratings_upsert'
+  op: 'shared_list_insert' | 'shared_list_delete' | 'watched_movies_insert' | 'watched_movies_delete' | 'ratings_upsert'
   payload: Record<string, unknown>
   created_at: string
 }
