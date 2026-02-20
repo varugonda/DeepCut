@@ -143,7 +143,7 @@ export function useSharedList() {
           throw new Error(`Failed to update ${errors.length} items: ${errors.map(e => e.error?.message).join(', ')}`)
         }
         // Verify all updates succeeded (each should return 1 row)
-        const failedUpdates = results.filter((r, i) => !r.error && (!r.data || r.data.length === 0))
+        const failedUpdates = results.filter((r) => !r.error && (!r.data || r.data.length === 0))
         if (failedUpdates.length > 0) {
           throw new Error(`Failed to update ${failedUpdates.length} items: RLS policy may be blocking updates. Please ensure migration 20240216000006_shared_list_update.sql has been applied.`)
         }
