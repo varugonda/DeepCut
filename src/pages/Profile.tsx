@@ -4,8 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../services/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
+import { useRemoveRating } from '../hooks/useRatings'
 import { posterUrl } from '../services/tmdb'
 import { Link } from 'react-router-dom'
+import { movieDetailPath } from '../utils/routes'
 
 interface RatingRow {
   id: string
@@ -75,6 +77,7 @@ export default function Profile() {
 
   const isOwnProfile = !userId || userId === user?.id
   const removeFromWatched = useRemoveFromWatched(isOwnProfile ? user?.id ?? null : null)
+  const removeRating = useRemoveRating(isOwnProfile ? user?.id ?? null : null)
   const [showStatsModal, setShowStatsModal] = useState(false)
   const totalRated = ratings.length
   const numericRatings = ratings.filter((r) => r.rating >= 0)
@@ -288,7 +291,7 @@ export default function Profile() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Link to={`/movie/${entry.movie.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
+                  <Link to={movieDetailPath(entry.movie.id, entry.movie.title)} className="font-medium text-accent-muted hover:text-accent truncate block">
                     {entry.movie.title}
                   </Link>
                   {entry.watchedRow && (
@@ -307,14 +310,19 @@ export default function Profile() {
                       </>
                     )}
                   </p>
-                  {isOwnProfile && entry.watchedRow && (
+                  {isOwnProfile && (entry.watchedRow || entry.rating) && (
                     <button
                       type="button"
-                      onClick={() => removeFromWatched.mutate({ watchedRowId: entry.watchedRow!.id, movieId: entry.movie_id })}
-                      disabled={removeFromWatched.isPending}
+                      onClick={() => {
+                        if (!window.confirm(`Remove "${entry.movie.title}" from your watched list?`)) return
+                        entry.watchedRow
+                          ? removeFromWatched.mutate({ watchedRowId: entry.watchedRow.id, movieId: entry.movie_id })
+                          : removeRating.mutate(entry.movie_id)
+                      }}
+                      disabled={removeFromWatched.isPending || removeRating.isPending}
                       className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
                     >
-                      {removeFromWatched.isPending ? '…' : 'Remove'}
+                      {removeFromWatched.isPending || removeRating.isPending ? '…' : 'Remove'}
                     </button>
                   )}
                 </div>

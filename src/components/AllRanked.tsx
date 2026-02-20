@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import { posterUrl } from '../services/tmdb'
+import { movieDetailPath } from '../utils/routes'
 
 interface RatingRow {
   movie_id: string
@@ -141,7 +142,7 @@ export default function AllRanked() {
           {ranked.map((m) => (
             <li key={m.movieId}>
               <Link
-                to={`/movie/${m.movieId}`}
+                to={movieDetailPath(m.movieId, m.title)}
                 className="flex gap-3 sm:gap-4 p-4 bg-deep-surface border border-deep-border rounded-lg hover:bg-deep-input active:bg-deep-input"
               >
                 <div className="w-16 h-24 flex-shrink-0 rounded overflow-hidden bg-deep-input">

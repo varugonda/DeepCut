@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Movie } from '../types'
 import { posterUrl } from '../services/tmdb'
+import { movieDetailPath } from '../utils/routes'
 
 interface MovieCardProps {
   movie: Movie
@@ -21,7 +22,7 @@ export default function MovieCard({ movie, subtitle, actions }: MovieCardProps) 
 
   return (
     <div className="bg-deep-surface rounded-lg shadow overflow-hidden border border-deep-border">
-      <Link to={`/movie/${movie.id}`} className="block">
+      <Link to={movieDetailPath(movie.id, movie.title)} className="block">
         <div className="aspect-[2/3] bg-deep-input relative">
           {poster ? (
             <img

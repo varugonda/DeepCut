@@ -2,7 +2,9 @@ import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getMovieById } from '../services/tmdb'
 import { posterUrl } from '../services/tmdb'
+import { supabase } from '../services/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
 import Rating from '../components/Rating'
 
 function formatRuntime(minutes: number | null): string {
@@ -21,6 +23,24 @@ export default function MovieDetail() {
     queryFn: () => getMovieById(movieId!),
     enabled: !!movieId,
   })
+
+  const { data: watchedRow } = useQuery({
+    queryKey: ['watchedMovieRow', user?.id, movieId],
+    queryFn: async () => {
+      if (!user?.id || !movieId) return null
+      const { data, error } = await supabase
+        .from('watched_movies')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('movie_id', movieId)
+        .maybeSingle()
+      if (error) return null
+      return data as { id: string } | null
+    },
+    enabled: !!user?.id && !!movieId,
+  })
+
+  const removeFromWatched = useRemoveFromWatched(user?.id ?? null)
 
   if (isLoading || !movie) {
     return (
@@ -66,8 +86,21 @@ export default function MovieDetail() {
               Cast: {movie.cast_members.slice(0, 5).map((c) => c.name).join(', ')}
             </p>
           )}
-          <div className="mt-4 pb-4">
+          <div className="mt-4 pb-4 flex flex-wrap items-center gap-3">
             <Rating movieId={movie.id} userId={user?.id ?? null} />
+            {watchedRow && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!window.confirm(`Remove "${movie.title}" from your watched list?`)) return
+                  removeFromWatched.mutate({ watchedRowId: watchedRow.id, movieId: movie.id })
+                }}
+                disabled={removeFromWatched.isPending}
+                className="touch-target min-h-[44px] px-3 py-2 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50"
+              >
+                {removeFromWatched.isPending ? '…' : 'Remove from Watched'}
+              </button>
+            )}
           </div>
         </div>
       </div>

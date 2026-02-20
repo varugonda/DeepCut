@@ -62,3 +62,30 @@ export function useUpsertRating(movieId: string, userId: string) {
     },
   })
 }
+
+export function useRemoveRating(userId: string | null) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (movieId: string) => {
+      if (!userId) throw new Error('Not authenticated')
+      if (!isOnline()) throw new Error('Remove rating is only available when online')
+      const { error } = await supabase
+        .from('ratings')
+        .delete()
+        .eq('movie_id', movieId)
+        .eq('user_id', userId)
+      if (error) throw error
+      return movieId
+    },
+    onSuccess: (movieId) => {
+      if (!userId) return
+      queryClient.invalidateQueries({ queryKey: ['userRating', movieId, userId] })
+      queryClient.invalidateQueries({ queryKey: ['averageRating', movieId] })
+      queryClient.setQueryData(['profileRatings', userId], (data: unknown) =>
+        Array.isArray(data) ? (data as { movie_id: string }[]).filter((r) => r.movie_id !== movieId) : data
+      )
+      queryClient.invalidateQueries({ queryKey: ['profileRatings', userId] })
+    },
+  })
+}

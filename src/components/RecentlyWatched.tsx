@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import { posterUrl } from '../services/tmdb'
+import { movieDetailPath } from '../utils/routes'
 import { useAuth } from '../hooks/useAuth'
 import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
 import Rating from './Rating'
@@ -64,7 +65,7 @@ export default function RecentlyWatched() {
                 className="flex flex-col sm:flex-row gap-3 sm:gap-4 p-4 bg-deep-surface border border-deep-border rounded-lg"
               >
                 <Link
-                  to={`/movie/${movie.id}`}
+                  to={movieDetailPath(movie.id, movie.title)}
                   className="flex items-center gap-3 shrink-0 min-w-0"
                 >
                   <div className="w-16 h-24 flex-shrink-0 rounded overflow-hidden bg-deep-input">
@@ -89,7 +90,10 @@ export default function RecentlyWatched() {
                   <Rating movieId={movie.id} userId={user?.id ?? null} />
                   <button
                     type="button"
-                    onClick={() => removeFromWatched.mutate({ watchedRowId: w.id, movieId: movie.id })}
+                    onClick={() => {
+                      if (!window.confirm(`Remove "${movie.title}" from your watched list?`)) return
+                      removeFromWatched.mutate({ watchedRowId: w.id, movieId: movie.id })
+                    }}
                     disabled={removeFromWatched.isPending}
                     className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50"
                   >

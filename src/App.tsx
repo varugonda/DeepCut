@@ -32,7 +32,7 @@ export default function App() {
         <Route path="profile/:userId" element={<Profile />} />
         <Route path="profiles" element={<AllProfiles />} />
         <Route path="ranked" element={<Ranked />} />
-        <Route path="movie/:movieId" element={<MovieDetail />} />
+        <Route path="movie/:movieId/:titleSlug?" element={<MovieDetail />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
