@@ -209,7 +209,7 @@ export default function Profile() {
                       {isOwnProfile && (
                         <button
                           type="button"
-                          onClick={() => removeFromWatched.mutate(w.id)}
+                          onClick={() => removeFromWatched.mutate({ watchedRowId: w.id, movieId: w.movie_id })}
                           disabled={removeFromWatched.isPending}
                           className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
                         >

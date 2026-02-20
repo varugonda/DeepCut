@@ -33,13 +33,7 @@ export function useSharedList() {
 
   const addMutation = useMutation({
     mutationFn: async ({ tmdbId, userId }: { tmdbId: number; userId: string }) => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'useSharedList.ts:addMutation',message:'add started',data:{tmdbId,userId,tmdbIdType:typeof tmdbId},timestamp:Date.now(),hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
       const movie = await ensureMovie(tmdbId)
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/25dcd667-fb3c-43ca-a596-95bf7441a758',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'useSharedList.ts:after ensureMovie',message:'ensureMovie result',data:{movieId:movie?.id ?? null,hasMovie:!!movie},timestamp:Date.now(),hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
       if (!movie) throw new Error('Movie not found')
       const count = list.length
       if (count >= 7) throw new Error('Shared list is full (max 7 items). Mark a movie as watched to add more.')
@@ -77,7 +71,8 @@ export function useSharedList() {
   const removeAsWatchedMutation = useMutation({
     mutationFn: async ({ listId, movieId, userId }: { listId: string; movieId: string; userId: string }) => {
       if (isOnline()) {
-        await supabase.from('watched_movies').insert({ movie_id: movieId, user_id: userId })
+        const { error } = await supabase.from('watched_movies').insert({ movie_id: movieId, user_id: userId })
+        if (error) throw error
         await supabase.from('shared_list').delete().eq('id', listId)
         const newList = list.filter((x) => x.id !== listId)
         await cacheSharedList(newList.map((x) => ({
@@ -93,9 +88,14 @@ export function useSharedList() {
         await db.sharedList.delete(listId)
       }
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      const uid = variables?.userId
       queryClient.invalidateQueries({ queryKey: ['sharedList'] })
       queryClient.invalidateQueries({ queryKey: ['watchedMovies'] })
+      if (uid) {
+        queryClient.invalidateQueries({ queryKey: ['recentlyWatched', uid] })
+        queryClient.invalidateQueries({ queryKey: ['profileWatched', uid] })
+      }
     },
   })
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
@@ -24,7 +25,7 @@ function daysAgo(date: string): number {
 export default function RecentlyWatched() {
   const { user } = useAuth()
   const removeFromWatched = useRemoveFromWatched(user?.id ?? null)
-  const since = new Date(Date.now() - SEVEN_DAYS_MS).toISOString()
+  const since = useMemo(() => new Date(Date.now() - SEVEN_DAYS_MS).toISOString(), [])
 
   const { data: watched = [], isLoading } = useQuery({
     queryKey: ['recentlyWatched', user?.id, since],
@@ -37,7 +38,7 @@ export default function RecentlyWatched() {
         .gte('watched_at', since)
         .order('watched_at', { ascending: false })
       if (error) throw error
-      return (data ?? []) as WatchedRow[]
+      return (data ?? []) as unknown as WatchedRow[]
     },
     enabled: !!user?.id,
   })
@@ -88,7 +89,7 @@ export default function RecentlyWatched() {
                   <Rating movieId={movie.id} userId={user?.id ?? null} />
                   <button
                     type="button"
-                    onClick={() => removeFromWatched.mutate(w.id)}
+                    onClick={() => removeFromWatched.mutate({ watchedRowId: w.id, movieId: movie.id })}
                     disabled={removeFromWatched.isPending}
                     className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50"
                   >
