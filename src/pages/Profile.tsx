@@ -30,6 +30,20 @@ export default function Profile() {
   const [nameError, setNameError] = useState<string | null>(null)
   const currentDisplayName = (user?.user_metadata?.display_name as string) ?? ''
 
+  const { data: profileDisplayName } = useQuery({
+    queryKey: ['profileDisplayName', profileUserId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', profileUserId)
+        .single()
+      if (error) return null
+      return (data?.display_name as string) ?? null
+    },
+    enabled: !!profileUserId && !!userId && userId !== user?.id,
+  })
+
   const { data: ratings = [], isLoading: ratingsLoading } = useQuery({
     queryKey: ['profileRatings', profileUserId],
     queryFn: async () => {
@@ -83,7 +97,7 @@ export default function Profile() {
   return (
     <div>
       <h1 className="text-xl font-semibold mb-4 text-gray-100">
-        {isOwnProfile ? 'My profile' : 'User profile'}
+        {isOwnProfile ? 'My profile' : (profileDisplayName ?? 'User profile')}
       </h1>
       {isOwnProfile && user?.email && (
         <p className="text-deep-muted mb-4">{user.email}</p>
@@ -150,7 +164,7 @@ export default function Profile() {
                       <Link to={`/movie/${r.movies.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
                         {r.movies.title}
                       </Link>
-                      <p className="text-sm text-deep-muted">Your rating: {r.rating}/10</p>
+                      <p className="text-sm text-deep-muted">{isOwnProfile ? 'Your rating' : 'Rating'}: {r.rating}/10</p>
                     </div>
                   </>
                 )}

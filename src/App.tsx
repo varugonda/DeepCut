@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
+import AllProfiles from './pages/AllProfiles'
 import MovieDetail from './pages/MovieDetail'
 import Auth from './pages/Auth'
 import Layout from './components/Layout'
@@ -28,6 +29,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="profile" element={<Profile />} />
         <Route path="profile/:userId" element={<Profile />} />
+        <Route path="profiles" element={<AllProfiles />} />
         <Route path="movie/:movieId" element={<MovieDetail />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

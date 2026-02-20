@@ -34,10 +34,18 @@ export function useAuth() {
   }
 
   const updateDisplayName = async (displayName: string) => {
+    const value = displayName.trim() || null
     const { error } = await supabase.auth.updateUser({
-      data: { display_name: displayName.trim() || null },
+      data: { display_name: value },
     })
     if (error) throw error
+    const uid = (await supabase.auth.getUser()).data.user?.id
+    if (uid) {
+      await supabase.from('profiles').upsert(
+        { id: uid, display_name: value, updated_at: new Date().toISOString() },
+        { onConflict: 'id' }
+      )
+    }
   }
 
   return { user, loading, signIn, signUp, signOut, updateDisplayName }
