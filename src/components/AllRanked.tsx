@@ -27,7 +27,7 @@ export default function AllRanked() {
         .select('movie_id, rating, movies(id, title, poster_path, runtime)')
         .order('rated_at', { ascending: false })
       if (error) throw error
-      const rows = (data ?? []) as RatingRow[]
+      const rows = (data ?? []) as unknown as RatingRow[]
       const byMovie = new Map<string, { ratings: number[]; movie: RatingRow['movies'] }>()
       for (const r of rows) {
         if (!r.movies) continue
