@@ -101,6 +101,40 @@ export default function Profile() {
     return m ? `${h}h ${m}m` : `${h}h`
   }
 
+  const ratingByMovieId = new Map(ratings.map((r) => [r.movie_id, r]))
+
+  type WatchedMovieEntry = {
+    movie_id: string
+    movie: { id: string; title: string; poster_path: string | null; runtime: number | null }
+    date: string
+    watchedRow: WatchedRow | null
+    rating: RatingRow | undefined
+  }
+  const watchedMoviesMerged: WatchedMovieEntry[] = (() => {
+    const byMovie = new Map<string, WatchedMovieEntry>()
+    for (const w of watched) {
+      if (!w.movies) continue
+      byMovie.set(w.movie_id, {
+        movie_id: w.movie_id,
+        movie: w.movies,
+        date: w.watched_at,
+        watchedRow: w,
+        rating: ratingByMovieId.get(w.movie_id),
+      })
+    }
+    for (const r of ratings) {
+      if (!r.movies || byMovie.has(r.movie_id)) continue
+      byMovie.set(r.movie_id, {
+        movie_id: r.movie_id,
+        movie: r.movies,
+        date: r.rated_at,
+        watchedRow: null,
+        rating: r,
+      })
+    }
+    return [...byMovie.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  })()
+
   const handleSaveDisplayName = async () => {
     if (!isOwnProfile) return
     const value = displayNameEdit.trim()
@@ -224,94 +258,58 @@ export default function Profile() {
         </div>
       )}
 
-      <section className="mb-8">
-        <h2 className="text-lg font-medium mb-3 text-gray-100">Rated movies</h2>
-        {ratingsLoading ? (
-          <p className="text-deep-muted">Loading...</p>
-        ) : ratings.length === 0 ? (
-          <p className="text-deep-muted">No ratings yet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {ratings.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
-                {r.movies && (
-                  <>
-                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
-                      {r.movies.poster_path ? (
-                        <img
-                          src={posterUrl(r.movies.poster_path) ?? ''}
-                          alt={r.movies.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/movie/${r.movies.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
-                        {r.movies.title}
-                      </Link>
-                      <p className="text-sm text-deep-muted">
-                        {r.rating === -1 ? (
-                          'DNF'
-                        ) : (
-                          <>
-                            {isOwnProfile ? 'Your rating' : 'Rating'}: {r.rating}/10
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       <section>
-        <h2 className="text-lg font-medium mb-3 text-gray-100">Watched movies</h2>
-        {watchedLoading ? (
+        <h2 className="text-lg font-medium mb-3 text-gray-100">Watched Movies</h2>
+        {ratingsLoading || watchedLoading ? (
           <p className="text-deep-muted">Loading...</p>
-        ) : watched.length === 0 ? (
+        ) : watchedMoviesMerged.length === 0 ? (
           <p className="text-deep-muted">No watched movies yet.</p>
         ) : (
           <ul className="space-y-3">
-            {watched.map((w) => (
-              <li key={w.id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
-                {w.movies && (
-                  <>
-                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
-                      {w.movies.poster_path ? (
-                        <img
-                          src={posterUrl(w.movies.poster_path) ?? ''}
-                          alt={w.movies.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/movie/${w.movies.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
-                        {w.movies.title}
-                      </Link>
-                      <p className="text-sm text-deep-muted">
-                        Watched {new Date(w.watched_at).toLocaleDateString()}
-                      </p>
-                      {isOwnProfile && (
-                        <button
-                          type="button"
-                          onClick={() => removeFromWatched.mutate({ watchedRowId: w.id, movieId: w.movie_id })}
-                          disabled={removeFromWatched.isPending}
-                          className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
-                        >
-                          {removeFromWatched.isPending ? '…' : 'Remove'}
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
+            {watchedMoviesMerged.map((entry) => (
+              <li key={entry.movie_id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
+                <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
+                  {entry.movie.poster_path ? (
+                    <img
+                      src={posterUrl(entry.movie.poster_path) ?? ''}
+                      alt={entry.movie.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Link to={`/movie/${entry.movie.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
+                    {entry.movie.title}
+                  </Link>
+                  {entry.watchedRow && (
+                    <p className="text-sm text-deep-muted">
+                      Watched {new Date(entry.watchedRow.watched_at).toLocaleDateString()}
+                    </p>
+                  )}
+                  <p className="text-sm text-deep-muted">
+                    {entry.rating === undefined ? (
+                      'Needs Rating'
+                    ) : entry.rating.rating === -1 ? (
+                      'DNF'
+                    ) : (
+                      <>
+                        {isOwnProfile ? 'Your rating' : 'Rating'}: {entry.rating.rating}/10
+                      </>
+                    )}
+                  </p>
+                  {isOwnProfile && entry.watchedRow && (
+                    <button
+                      type="button"
+                      onClick={() => removeFromWatched.mutate({ watchedRowId: entry.watchedRow!.id, movieId: entry.movie_id })}
+                      disabled={removeFromWatched.isPending}
+                      className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
+                    >
+                      {removeFromWatched.isPending ? '…' : 'Remove'}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
