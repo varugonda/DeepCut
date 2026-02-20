@@ -3,6 +3,7 @@ import { useAuth } from './hooks/useAuth'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
 import AllProfiles from './pages/AllProfiles'
+import Ranked from './pages/Ranked'
 import MovieDetail from './pages/MovieDetail'
 import Auth from './pages/Auth'
 import Layout from './components/Layout'
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="profile" element={<Profile />} />
         <Route path="profile/:userId" element={<Profile />} />
         <Route path="profiles" element={<AllProfiles />} />
+        <Route path="ranked" element={<Ranked />} />
         <Route path="movie/:movieId" element={<MovieDetail />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

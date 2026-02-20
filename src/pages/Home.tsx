@@ -9,11 +9,11 @@ export default function Home() {
 
   return (
     <div>
-      <div className="flex border-b border-deep-border mb-4 gap-1">
+      <div className="flex border-b border-deep-border mb-4 gap-1 overflow-x-auto">
         <button
           type="button"
           onClick={() => setTab('shared')}
-          className={`touch-target min-h-[44px] px-4 -mb-px border-b-2 font-medium text-sm transition-colors ${
+          className={`touch-target min-h-[44px] px-4 -mb-px border-b-2 font-medium text-sm transition-colors shrink-0 ${
             tab === 'shared' ? 'border-accent text-gray-100' : 'border-transparent text-deep-muted hover:text-gray-300'
           }`}
         >
@@ -22,7 +22,7 @@ export default function Home() {
         <button
           type="button"
           onClick={() => setTab('recent')}
-          className={`touch-target min-h-[44px] px-4 -mb-px border-b-2 font-medium text-sm transition-colors ${
+          className={`touch-target min-h-[44px] px-4 -mb-px border-b-2 font-medium text-sm transition-colors shrink-0 ${
             tab === 'recent' ? 'border-accent text-gray-100' : 'border-transparent text-deep-muted hover:text-gray-300'
           }`}
         >

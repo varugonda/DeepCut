@@ -35,6 +35,9 @@ export default function Layout() {
       <Link to="/" className={linkClass} onClick={() => setMenuOpen(false)}>
         Shared list
       </Link>
+      <Link to="/ranked" className={linkClass} onClick={() => setMenuOpen(false)}>
+        Ranked
+      </Link>
       <Link to="/profile" className={linkClass} onClick={() => setMenuOpen(false)}>
         My Profile
       </Link>
@@ -48,6 +51,9 @@ export default function Layout() {
     <>
       <Link to="/" className={linkClassMobile} onClick={() => setMenuOpen(false)}>
         Shared list
+      </Link>
+      <Link to="/ranked" className={linkClassMobile} onClick={() => setMenuOpen(false)}>
+        Ranked
       </Link>
       <Link to="/profile" className={linkClassMobile} onClick={() => setMenuOpen(false)}>
         My Profile
