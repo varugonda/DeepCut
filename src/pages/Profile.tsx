@@ -75,11 +75,65 @@ export default function Profile() {
 
   const isOwnProfile = !userId || userId === user?.id
   const removeFromWatched = useRemoveFromWatched(isOwnProfile ? user?.id ?? null : null)
+  const [showStatsModal, setShowStatsModal] = useState(false)
   const totalRated = ratings.length
+  const numericRatings = ratings.filter((r) => r.rating >= 0)
   const avgRating =
-    totalRated > 0
-      ? ratings.reduce((s, r) => s + r.rating, 0) / totalRated
+    numericRatings.length > 0
+      ? numericRatings.reduce((s, r) => s + r.rating, 0) / numericRatings.length
       : null
+
+  const totalWatchTimeMinutes = watched.reduce(
+    (sum, w) => sum + (w.movies?.runtime ?? 0),
+    0
+  )
+  const hit = numericRatings.length > 0
+    ? numericRatings.reduce((best, r) => (r.rating > best.rating ? r : best), numericRatings[0])
+    : null
+  const shit = numericRatings.length > 0
+    ? numericRatings.reduce((worst, r) => (r.rating < worst.rating ? r : worst), numericRatings[0])
+    : null
+
+  function formatRuntime(minutes: number): string {
+    if (minutes < 60) return `${minutes} min`
+    const h = Math.floor(minutes / 60)
+    const m = minutes % 60
+    return m ? `${h}h ${m}m` : `${h}h`
+  }
+
+  const ratingByMovieId = new Map(ratings.map((r) => [r.movie_id, r]))
+
+  type WatchedMovieEntry = {
+    movie_id: string
+    movie: { id: string; title: string; poster_path: string | null; runtime: number | null }
+    date: string
+    watchedRow: WatchedRow | null
+    rating: RatingRow | undefined
+  }
+  const watchedMoviesMerged: WatchedMovieEntry[] = (() => {
+    const byMovie = new Map<string, WatchedMovieEntry>()
+    for (const w of watched) {
+      if (!w.movies) continue
+      byMovie.set(w.movie_id, {
+        movie_id: w.movie_id,
+        movie: w.movies,
+        date: w.watched_at,
+        watchedRow: w,
+        rating: ratingByMovieId.get(w.movie_id),
+      })
+    }
+    for (const r of ratings) {
+      if (!r.movies || byMovie.has(r.movie_id)) continue
+      byMovie.set(r.movie_id, {
+        movie_id: r.movie_id,
+        movie: r.movies,
+        date: r.rated_at,
+        watchedRow: null,
+        rating: r,
+      })
+    }
+    return [...byMovie.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  })()
 
   const handleSaveDisplayName = async () => {
     if (!isOwnProfile) return
@@ -132,101 +186,130 @@ export default function Profile() {
         </section>
       )}
 
-      <div className="mb-6 flex gap-4 text-sm text-deep-muted">
-        <span>Rated: <strong className="text-gray-200">{totalRated}</strong> movies</span>
-        {avgRating != null && (
-          <span>Avg rating given: <strong className="text-gray-200">{avgRating.toFixed(1)}</strong></span>
-        )}
+      <div className="mb-6">
+        <button
+          type="button"
+          onClick={() => setShowStatsModal(true)}
+          className="touch-target min-h-[44px] px-3 py-2 rounded-lg border border-deep-border bg-deep-surface text-gray-300 hover:text-gray-100 hover:bg-deep-input active:bg-deep-input"
+        >
+          {isOwnProfile ? 'Your Stats' : 'Stats'}
+        </button>
       </div>
 
-      <section className="mb-8">
-        <h2 className="text-lg font-medium mb-3 text-gray-100">Rated movies</h2>
-        {ratingsLoading ? (
-          <p className="text-deep-muted">Loading...</p>
-        ) : ratings.length === 0 ? (
-          <p className="text-deep-muted">No ratings yet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {ratings.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
-                {r.movies && (
-                  <>
-                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
-                      {r.movies.poster_path ? (
-                        <img
-                          src={posterUrl(r.movies.poster_path) ?? ''}
-                          alt={r.movies.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/movie/${r.movies.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
-                        {r.movies.title}
-                      </Link>
-                      <p className="text-sm text-deep-muted">
-                        {r.rating === -1 ? (
-                          'DNF'
-                        ) : (
-                          <>
-                            {isOwnProfile ? 'Your rating' : 'Rating'}: {r.rating}/10
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {showStatsModal && (
+        <div
+          className="fixed inset-0 z-10 flex flex-col justify-end sm:justify-center sm:p-4 bg-black/70"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left)',
+            paddingRight: 'env(safe-area-inset-right)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          <div
+            className="bg-deep-surface border border-deep-border rounded-t-xl sm:rounded-lg sm:max-w-md sm:mx-auto overflow-auto max-h-[90vh] sm:max-h-[85vh] flex flex-col"
+            role="dialog"
+            aria-modal
+            aria-label={isOwnProfile ? 'Your stats' : 'Stats'}
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-deep-border shrink-0">
+              <h3 className="font-semibold text-gray-100">{isOwnProfile ? 'Your Stats' : 'Stats'}</h3>
+              <button
+                type="button"
+                onClick={() => setShowStatsModal(false)}
+                className="touch-target min-w-[44px] min-h-[44px] flex items-center justify-center text-deep-muted hover:text-gray-100 rounded-lg active:bg-deep-input"
+                aria-label="Close"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] overflow-auto flex-1 min-h-0 space-y-4">
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Total rated movies</p>
+                <p className="text-gray-100 font-medium">{totalRated}</p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Average rating given</p>
+                <p className="text-gray-100 font-medium">
+                  {avgRating != null ? `${avgRating.toFixed(1)}/10` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Total time watched</p>
+                <p className="text-gray-100 font-medium">
+                  {totalWatchTimeMinutes > 0 ? formatRuntime(totalWatchTimeMinutes) : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Hit</p>
+                <p className="text-gray-100 font-medium">
+                  {hit?.movies ? `${hit.movies.title} (${hit.rating}/10)` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Shit</p>
+                <p className="text-gray-100 font-medium">
+                  {shit?.movies ? `${shit.movies.title} (${shit.rating}/10)` : '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section>
-        <h2 className="text-lg font-medium mb-3 text-gray-100">Watched movies</h2>
-        {watchedLoading ? (
+        <h2 className="text-lg font-medium mb-3 text-gray-100">Watched Movies</h2>
+        {ratingsLoading || watchedLoading ? (
           <p className="text-deep-muted">Loading...</p>
-        ) : watched.length === 0 ? (
+        ) : watchedMoviesMerged.length === 0 ? (
           <p className="text-deep-muted">No watched movies yet.</p>
         ) : (
           <ul className="space-y-3">
-            {watched.map((w) => (
-              <li key={w.id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
-                {w.movies && (
-                  <>
-                    <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
-                      {w.movies.poster_path ? (
-                        <img
-                          src={posterUrl(w.movies.poster_path) ?? ''}
-                          alt={w.movies.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/movie/${w.movies.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
-                        {w.movies.title}
-                      </Link>
-                      <p className="text-sm text-deep-muted">
-                        Watched {new Date(w.watched_at).toLocaleDateString()}
-                      </p>
-                      {isOwnProfile && (
-                        <button
-                          type="button"
-                          onClick={() => removeFromWatched.mutate({ watchedRowId: w.id, movieId: w.movie_id })}
-                          disabled={removeFromWatched.isPending}
-                          className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
-                        >
-                          {removeFromWatched.isPending ? '…' : 'Remove'}
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
+            {watchedMoviesMerged.map((entry) => (
+              <li key={entry.movie_id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
+                <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
+                  {entry.movie.poster_path ? (
+                    <img
+                      src={posterUrl(entry.movie.poster_path) ?? ''}
+                      alt={entry.movie.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Link to={`/movie/${entry.movie.id}`} className="font-medium text-accent-muted hover:text-accent truncate block">
+                    {entry.movie.title}
+                  </Link>
+                  {entry.watchedRow && (
+                    <p className="text-sm text-deep-muted">
+                      Watched {new Date(entry.watchedRow.watched_at).toLocaleDateString()}
+                    </p>
+                  )}
+                  <p className="text-sm text-deep-muted">
+                    {entry.rating === undefined ? (
+                      'Needs Rating'
+                    ) : entry.rating.rating === -1 ? (
+                      'DNF'
+                    ) : (
+                      <>
+                        {isOwnProfile ? 'Your rating' : 'Rating'}: {entry.rating.rating}/10
+                      </>
+                    )}
+                  </p>
+                  {isOwnProfile && entry.watchedRow && (
+                    <button
+                      type="button"
+                      onClick={() => removeFromWatched.mutate({ watchedRowId: entry.watchedRow!.id, movieId: entry.movie_id })}
+                      disabled={removeFromWatched.isPending}
+                      className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
+                    >
+                      {removeFromWatched.isPending ? '…' : 'Remove'}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

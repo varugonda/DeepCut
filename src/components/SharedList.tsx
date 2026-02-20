@@ -413,27 +413,30 @@ function SharedListRow({
 
   return (
     <li
-      draggable
       data-list-index={index}
-      onDragStart={() => onDragStart(index)}
       onDragOver={(e) => onDragOver(e, index)}
       onDragLeave={onDragLeave}
       onDrop={(e) => onDrop(e, index)}
-      onDragEnd={onDragEnd}
-      onTouchStart={(e) => onTouchStart(e, index)}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchCancel}
-      className={`flex items-center gap-3 bg-deep-surface border rounded-lg p-3 min-h-[72px] cursor-move transition-all select-none ${
+      className={`flex items-center gap-3 bg-deep-surface border rounded-lg p-3 min-h-[72px] transition-all ${
         isDragging
           ? 'opacity-50 border-accent-muted'
           : isDragOver
           ? 'border-accent border-2 scale-[1.02]'
           : 'border-deep-border hover:border-deep-muted'
       }`}
-      style={{ touchAction: 'none' }}
     >
-      <div className="flex-shrink-0 text-deep-muted hover:text-gray-300 active:text-gray-200 touch-none px-1 -ml-1">
+      <div
+        draggable
+        onDragStart={() => onDragStart(index)}
+        onDragEnd={onDragEnd}
+        onTouchStart={(e) => onTouchStart(e, index)}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
+        className="flex-shrink-0 text-deep-muted hover:text-gray-300 active:text-gray-200 touch-none px-1 -ml-1 cursor-move touch-target flex items-center justify-center min-w-[44px] min-h-[44px] -my-1 rounded"
+        style={{ touchAction: 'none' }}
+        aria-label="Drag to reorder"
+      >
         <IconDragHandle />
       </div>
       <div className="w-12 h-18 flex-shrink-0 bg-deep-input rounded overflow-hidden">
