@@ -34,6 +34,14 @@ function IconTrash() {
   )
 }
 
+function IconDragHandle() {
+  return (
+    <svg className={iconClass} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 12h16M4 16h16" />
+    </svg>
+  )
+}
+
 function formatRuntime(minutes: number | null): string {
   if (minutes == null) return ''
   if (minutes < 60) return `${minutes} min`
@@ -54,10 +62,15 @@ function formatDateAddedShort(iso: string): string {
 
 export default function SharedList() {
   const { user } = useAuth()
-  const { list, isLoading, add, addError, removeAsWatched, removeFromList, isFull } = useSharedList()
+  const { list, isLoading, add, addError, removeAsWatched, removeFromList, reorder, isFull } = useSharedList()
   const [searching, setSearching] = useState(false)
   const [detailEntry, setDetailEntry] = useState<{ id: string; movie_id: string; added_at?: string } | null>(null)
   const [movieDetail, setMovieDetail] = useState<Movie | null>(null)
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
+  const [touchStartY, setTouchStartY] = useState<number | null>(null)
+  const [touchStartIndex, setTouchStartIndex] = useState<number | null>(null)
+  const [isDraggingTouch, setIsDraggingTouch] = useState(false)
 
   const handleAdd = async (tmdbId: number) => {
     if (!user) return
@@ -80,6 +93,101 @@ export default function SharedList() {
     await removeFromList(listId)
     setMovieDetail(null)
     setDetailEntry(null)
+  }
+
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index)
+  }
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDragOverIndex(index)
+    }
+  }
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null)
+  }
+
+  const handleDrop = async (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault()
+    if (draggedIndex !== null && draggedIndex !== dropIndex) {
+      await reorder({ fromIndex: draggedIndex, toIndex: dropIndex })
+    }
+    setDraggedIndex(null)
+    setDragOverIndex(null)
+  }
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null)
+    setDragOverIndex(null)
+  }
+
+  const handleTouchStart = (e: React.TouchEvent, index: number) => {
+    const touch = e.touches[0]
+    setTouchStartY(touch.clientY)
+    setTouchStartIndex(index)
+    setIsDraggingTouch(false)
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartY === null || touchStartIndex === null) return
+    
+    const touch = e.touches[0]
+    const deltaY = Math.abs(touch.clientY - touchStartY)
+    
+    // Start dragging after 10px movement
+    if (deltaY > 10 && !isDraggingTouch) {
+      setIsDraggingTouch(true)
+      setDraggedIndex(touchStartIndex)
+      e.preventDefault() // Prevent scrolling
+    }
+    
+    if (isDraggingTouch || deltaY > 10) {
+      e.preventDefault()
+      e.stopPropagation()
+      
+      // Find which item we're over based on touch position
+      const elementAtPoint = document.elementFromPoint(touch.clientX, touch.clientY)
+      if (elementAtPoint) {
+        // Traverse up the DOM tree to find the list item
+        let current: Element | null = elementAtPoint
+        while (current && current.tagName !== 'LI') {
+          current = current.parentElement
+        }
+        
+        if (current) {
+          const overIndex = parseInt(current.getAttribute('data-list-index') || '-1', 10)
+          if (overIndex >= 0 && overIndex !== draggedIndex) {
+            setDragOverIndex(overIndex)
+          } else if (overIndex === draggedIndex) {
+            setDragOverIndex(null)
+          }
+        }
+      }
+    }
+  }
+
+  const handleTouchEnd = async () => {
+    if (isDraggingTouch && touchStartIndex !== null && dragOverIndex !== null && touchStartIndex !== dragOverIndex) {
+      await reorder({ fromIndex: touchStartIndex, toIndex: dragOverIndex })
+    }
+    
+    setTouchStartY(null)
+    setTouchStartIndex(null)
+    setIsDraggingTouch(false)
+    setDraggedIndex(null)
+    setDragOverIndex(null)
+  }
+
+  const handleTouchCancel = () => {
+    setTouchStartY(null)
+    setTouchStartIndex(null)
+    setIsDraggingTouch(false)
+    setDraggedIndex(null)
+    setDragOverIndex(null)
   }
 
   const openDetail = (entry: { id: string; movie_id: string; added_at?: string }) => {
@@ -158,12 +266,24 @@ export default function SharedList() {
           return entry ? (
             <SharedListRow
               key={entry.id}
+              index={i}
               entry={entry}
               onMarkWatched={handleMarkWatched}
               onRemoveFromList={handleRemoveFromList}
               onShowDetail={openDetail}
               formatDateAdded={formatDateAdded}
               formatDateAddedShort={formatDateAddedShort}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onDragEnd={handleDragEnd}
+              onTouchStart={(e) => handleTouchStart(e, i)}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
+              isDragging={draggedIndex === i}
+              isDragOver={dragOverIndex === i}
             />
           ) : (
             <EmptySlot key={`empty-${i}`} />
@@ -243,12 +363,26 @@ function EmptySlot() {
 }
 
 function SharedListRow({
+  index,
   entry,
   onMarkWatched,
   onRemoveFromList,
   onShowDetail,
   formatDateAdded,
+  formatDateAddedShort,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onTouchStart,
+  onTouchMove,
+  onTouchEnd,
+  onTouchCancel,
+  isDragging,
+  isDragOver,
 }: {
+  index: number
   entry: {
     id: string
     movie_id: string
@@ -261,13 +395,47 @@ function SharedListRow({
   onShowDetail: (entry: { id: string; movie_id: string; added_at?: string }) => void
   formatDateAdded: (iso: string) => string
   formatDateAddedShort: (iso: string) => string
+  onDragStart: (index: number) => void
+  onDragOver: (e: React.DragEvent, index: number) => void
+  onDragLeave: () => void
+  onDrop: (e: React.DragEvent, index: number) => void
+  onDragEnd: () => void
+  onTouchStart: (e: React.TouchEvent, index: number) => void
+  onTouchMove: (e: React.TouchEvent) => void
+  onTouchEnd: () => void
+  onTouchCancel: () => void
+  isDragging: boolean
+  isDragOver: boolean
 }) {
   const movie = entry.movies
   if (!movie) return null
   const poster = posterUrl(movie.poster_path)
 
   return (
-    <li className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3 min-h-[72px]">
+    <li
+      draggable
+      data-list-index={index}
+      onDragStart={() => onDragStart(index)}
+      onDragOver={(e) => onDragOver(e, index)}
+      onDragLeave={onDragLeave}
+      onDrop={(e) => onDrop(e, index)}
+      onDragEnd={onDragEnd}
+      onTouchStart={(e) => onTouchStart(e, index)}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchCancel}
+      className={`flex items-center gap-3 bg-deep-surface border rounded-lg p-3 min-h-[72px] cursor-move transition-all select-none ${
+        isDragging
+          ? 'opacity-50 border-accent-muted'
+          : isDragOver
+          ? 'border-accent border-2 scale-[1.02]'
+          : 'border-deep-border hover:border-deep-muted'
+      }`}
+      style={{ touchAction: 'none' }}
+    >
+      <div className="flex-shrink-0 text-deep-muted hover:text-gray-300 active:text-gray-200 touch-none px-1 -ml-1">
+        <IconDragHandle />
+      </div>
       <div className="w-12 h-18 flex-shrink-0 bg-deep-input rounded overflow-hidden">
         {poster ? (
           <img src={poster} alt={movie.title} className="w-full h-full object-cover" />
@@ -291,6 +459,8 @@ function SharedListRow({
         <button
           type="button"
           onClick={() => onShowDetail(entry)}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
           className="touch-target p-2 flex items-center justify-center text-accent-muted hover:text-accent rounded-lg hover:bg-deep-input active:bg-deep-input"
           title="Info"
           aria-label="Info"
@@ -300,6 +470,8 @@ function SharedListRow({
         <button
           type="button"
           onClick={() => onMarkWatched(entry.id, entry.movie_id)}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
           className="touch-target p-2 flex items-center justify-center text-green-400 hover:text-green-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
           title="Mark watched"
           aria-label="Mark watched"
@@ -309,6 +481,8 @@ function SharedListRow({
         <button
           type="button"
           onClick={() => onRemoveFromList(entry.id)}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
           className="touch-target p-2 flex items-center justify-center text-deep-muted hover:text-red-400 rounded-lg hover:bg-deep-input active:bg-deep-input"
           title="Remove from list"
           aria-label="Remove from list"

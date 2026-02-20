@@ -119,6 +119,55 @@ export function useSharedList() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sharedList'] }),
   })
 
+  const reorderMutation = useMutation({
+    mutationFn: async ({ fromIndex, toIndex }: { fromIndex: number; toIndex: number }) => {
+      if (fromIndex === toIndex) return
+      const sortedList = [...list].sort((a, b) => a.position - b.position)
+      const [movedItem] = sortedList.splice(fromIndex, 1)
+      sortedList.splice(toIndex, 0, movedItem)
+      
+      // Update positions for all items that changed
+      const updates = sortedList.map((item, idx) => ({
+        id: item.id,
+        position: idx,
+      }))
+
+      if (isOnline()) {
+        // Batch update positions
+        const promises = updates.map(({ id, position }) =>
+          supabase.from('shared_list').update({ position }).eq('id', id).select('id, position')
+        )
+        const results = await Promise.all(promises)
+        const errors = results.filter(r => r.error)
+        if (errors.length > 0) {
+          throw new Error(`Failed to update ${errors.length} items: ${errors.map(e => e.error?.message).join(', ')}`)
+        }
+        // Verify all updates succeeded (each should return 1 row)
+        const failedUpdates = results.filter((r, i) => !r.error && (!r.data || r.data.length === 0))
+        if (failedUpdates.length > 0) {
+          throw new Error(`Failed to update ${failedUpdates.length} items: RLS policy may be blocking updates. Please ensure migration 20240216000006_shared_list_update.sql has been applied.`)
+        }
+        await cacheSharedList(sortedList.map((x, idx) => ({
+          id: x.id,
+          movie_id: x.movie_id,
+          added_by: x.added_by,
+          added_at: x.added_at,
+          position: idx,
+        })))
+      } else {
+        // Queue updates for offline
+        for (const { id, position } of updates) {
+          await addToSyncQueue('shared_list_update', { id, position })
+        }
+        // Update local DB
+        for (const { id, position } of updates) {
+          await db.sharedList.update(id, { position })
+        }
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sharedList'] }),
+  })
+
   return {
     list,
     isLoading,
@@ -126,6 +175,7 @@ export function useSharedList() {
     addError: addMutation.error,
     removeAsWatched: removeAsWatchedMutation.mutateAsync,
     removeFromList: removeFromListMutation.mutateAsync,
+    reorder: reorderMutation.mutateAsync,
     isFull: list.length >= 7,
   }
 }

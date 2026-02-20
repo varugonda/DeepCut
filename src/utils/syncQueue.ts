@@ -20,6 +20,9 @@ export async function processSyncQueue(): Promise<void> {
         await supabase.from('shared_list').insert(item.payload)
       } else if (item.op === 'shared_list_delete') {
         await supabase.from('shared_list').delete().eq('id', item.payload.id)
+      } else if (item.op === 'shared_list_update') {
+        const { id, ...updates } = item.payload as { id: string; [key: string]: unknown }
+        await supabase.from('shared_list').update(updates).eq('id', id)
       } else if (item.op === 'watched_movies_insert') {
         await supabase.from('watched_movies').insert(item.payload)
       } else if (item.op === 'watched_movies_delete') {
