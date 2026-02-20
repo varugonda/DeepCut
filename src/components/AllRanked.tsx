@@ -3,15 +3,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import { posterUrl } from '../services/tmdb'
+import { movieDetailPath } from '../utils/routes'
 
 interface RatingRow {
   movie_id: string
   rating: number
-  movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
+  movies: { id: string; tmdb_id: number; title: string; poster_path: string | null; runtime: number | null } | null
 }
 
 interface RankedMovie {
   movieId: string
+  tmdbId: number
   title: string
   poster_path: string | null
   runtime: number | null
@@ -29,7 +31,7 @@ export default function AllRanked() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ratings')
-        .select('movie_id, rating, movies(id, title, poster_path, runtime)')
+        .select('movie_id, rating, movies(id, tmdb_id, title, poster_path, runtime)')
         .order('rated_at', { ascending: false })
       if (error) throw error
       const rows = (data ?? []) as unknown as RatingRow[]
@@ -50,6 +52,7 @@ export default function AllRanked() {
         const avgRating = numericRatings.length > 0 ? sum / numericRatings.length : 0
         result.push({
           movieId: movie!.id,
+          tmdbId: movie!.tmdb_id,
           title: movie!.title,
           poster_path: movie!.poster_path,
           runtime: movie!.runtime,
@@ -67,13 +70,13 @@ export default function AllRanked() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ratings')
-        .select('user_id, movie_id, movies(id, title, poster_path, runtime)')
+        .select('user_id, movie_id, movies(id, tmdb_id, title, poster_path, runtime)')
         .eq('rating', -1)
       if (error) throw error
       const rows = (data ?? []) as unknown as Array<{
         user_id: string
         movie_id: string
-        movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
+        movies: { id: string; tmdb_id: number; title: string; poster_path: string | null; runtime: number | null } | null
       }>
       
       // Get unique user IDs and fetch their profiles
@@ -87,7 +90,7 @@ export default function AllRanked() {
       const byUser = new Map<string, {
         userId: string
         displayName: string | null
-        movies: Array<{ id: string; title: string; poster_path: string | null; runtime: number | null }>
+        movies: Array<{ id: string; tmdb_id: number; title: string; poster_path: string | null; runtime: number | null }>
       }>()
       for (const r of rows) {
         if (!r.movies) continue
@@ -141,7 +144,7 @@ export default function AllRanked() {
           {ranked.map((m) => (
             <li key={m.movieId}>
               <Link
-                to={`/movie/${m.movieId}`}
+                to={movieDetailPath(m.title, m.tmdbId)}
                 className="flex gap-3 sm:gap-4 p-4 bg-deep-surface border border-deep-border rounded-lg hover:bg-deep-input active:bg-deep-input"
               >
                 <div className="w-16 h-24 flex-shrink-0 rounded overflow-hidden bg-deep-input">

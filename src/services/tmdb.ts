@@ -140,6 +140,17 @@ export async function getMovieById(id: string): Promise<Movie | null> {
   return data as Movie
 }
 
+/** Get movie by tmdb_id (from Supabase only). */
+export async function getMovieByTmdbId(tmdbId: number): Promise<Movie | null> {
+  const { data, error } = await supabase
+    .from('movies')
+    .select('id, tmdb_id, title, poster_path, overview, release_date, runtime, cast_members, metadata, created_at')
+    .eq('tmdb_id', tmdbId)
+    .single()
+  if (error || !data) return null
+  return data as Movie
+}
+
 /** Get or create movie in our DB by tmdb_id (fetches from TMDB if missing). */
 export async function ensureMovie(tmdbId: number): Promise<Movie | null> {
   const { data } = await supabase

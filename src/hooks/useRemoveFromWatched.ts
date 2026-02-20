@@ -35,6 +35,7 @@ export function useRemoveFromWatched(userId: string | null) {
       queryClient.invalidateQueries({ queryKey: ['recentlyWatched', userId] })
       queryClient.invalidateQueries({ queryKey: ['profileWatched', userId] })
       queryClient.invalidateQueries({ queryKey: ['profileRatings', userId] })
+      queryClient.invalidateQueries({ queryKey: ['watchedMovieRow', userId, movieId] })
     },
   })
 }
