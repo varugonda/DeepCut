@@ -45,13 +45,15 @@ export default function AllRanked() {
       }
       const result: RankedMovie[] = []
       byMovie.forEach(({ ratings, movie }) => {
-        const sum = ratings.reduce((a, b) => a + b, 0)
+        const numericRatings = ratings.filter((r) => r >= 0)
+        const sum = numericRatings.reduce((a, b) => a + b, 0)
+        const avgRating = numericRatings.length > 0 ? sum / numericRatings.length : 0
         result.push({
           movieId: movie!.id,
           title: movie!.title,
           poster_path: movie!.poster_path,
           runtime: movie!.runtime,
-          avgRating: sum / ratings.length,
+          avgRating,
           ratingCount: ratings.length,
         })
       })

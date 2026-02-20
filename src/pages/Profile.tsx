@@ -75,11 +75,31 @@ export default function Profile() {
 
   const isOwnProfile = !userId || userId === user?.id
   const removeFromWatched = useRemoveFromWatched(isOwnProfile ? user?.id ?? null : null)
+  const [showStatsModal, setShowStatsModal] = useState(false)
   const totalRated = ratings.length
+  const numericRatings = ratings.filter((r) => r.rating >= 0)
   const avgRating =
-    totalRated > 0
-      ? ratings.reduce((s, r) => s + r.rating, 0) / totalRated
+    numericRatings.length > 0
+      ? numericRatings.reduce((s, r) => s + r.rating, 0) / numericRatings.length
       : null
+
+  const totalWatchTimeMinutes = watched.reduce(
+    (sum, w) => sum + (w.movies?.runtime ?? 0),
+    0
+  )
+  const hit = numericRatings.length > 0
+    ? numericRatings.reduce((best, r) => (r.rating > best.rating ? r : best), numericRatings[0])
+    : null
+  const shit = numericRatings.length > 0
+    ? numericRatings.reduce((worst, r) => (r.rating < worst.rating ? r : worst), numericRatings[0])
+    : null
+
+  function formatRuntime(minutes: number): string {
+    if (minutes < 60) return `${minutes} min`
+    const h = Math.floor(minutes / 60)
+    const m = minutes % 60
+    return m ? `${h}h ${m}m` : `${h}h`
+  }
 
   const handleSaveDisplayName = async () => {
     if (!isOwnProfile) return
@@ -132,12 +152,77 @@ export default function Profile() {
         </section>
       )}
 
-      <div className="mb-6 flex gap-4 text-sm text-deep-muted">
-        <span>Rated: <strong className="text-gray-200">{totalRated}</strong> movies</span>
-        {avgRating != null && (
-          <span>Avg rating given: <strong className="text-gray-200">{avgRating.toFixed(1)}</strong></span>
-        )}
+      <div className="mb-6">
+        <button
+          type="button"
+          onClick={() => setShowStatsModal(true)}
+          className="touch-target min-h-[44px] px-3 py-2 rounded-lg border border-deep-border bg-deep-surface text-gray-300 hover:text-gray-100 hover:bg-deep-input active:bg-deep-input"
+        >
+          {isOwnProfile ? 'Your Stats' : 'Stats'}
+        </button>
       </div>
+
+      {showStatsModal && (
+        <div
+          className="fixed inset-0 z-10 flex flex-col justify-end sm:justify-center sm:p-4 bg-black/70"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left)',
+            paddingRight: 'env(safe-area-inset-right)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          <div
+            className="bg-deep-surface border border-deep-border rounded-t-xl sm:rounded-lg sm:max-w-md sm:mx-auto overflow-auto max-h-[90vh] sm:max-h-[85vh] flex flex-col"
+            role="dialog"
+            aria-modal
+            aria-label={isOwnProfile ? 'Your stats' : 'Stats'}
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-deep-border shrink-0">
+              <h3 className="font-semibold text-gray-100">{isOwnProfile ? 'Your Stats' : 'Stats'}</h3>
+              <button
+                type="button"
+                onClick={() => setShowStatsModal(false)}
+                className="touch-target min-w-[44px] min-h-[44px] flex items-center justify-center text-deep-muted hover:text-gray-100 rounded-lg active:bg-deep-input"
+                aria-label="Close"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] overflow-auto flex-1 min-h-0 space-y-4">
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Total rated movies</p>
+                <p className="text-gray-100 font-medium">{totalRated}</p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Average rating given</p>
+                <p className="text-gray-100 font-medium">
+                  {avgRating != null ? `${avgRating.toFixed(1)}/10` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Total time watched</p>
+                <p className="text-gray-100 font-medium">
+                  {totalWatchTimeMinutes > 0 ? formatRuntime(totalWatchTimeMinutes) : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Hit</p>
+                <p className="text-gray-100 font-medium">
+                  {hit?.movies ? `${hit.movies.title} (${hit.rating}/10)` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-deep-muted mb-0.5">Shit</p>
+                <p className="text-gray-100 font-medium">
+                  {shit?.movies ? `${shit.movies.title} (${shit.rating}/10)` : '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="mb-8">
         <h2 className="text-lg font-medium mb-3 text-gray-100">Rated movies</h2>
