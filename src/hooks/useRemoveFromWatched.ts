@@ -30,9 +30,11 @@ export function useRemoveFromWatched(userId: string | null) {
       const filterRatings = (data: unknown) =>
         Array.isArray(data) ? data.filter((r: { movie_id: string }) => r.movie_id !== movieId) : data
       queryClient.setQueriesData({ queryKey: ['recentlyWatched'] }, filterWatched)
+      queryClient.setQueriesData({ queryKey: ['recentlyWatchedAll'] }, filterWatched)
       queryClient.setQueryData(['profileWatched', userId], (data: unknown) => filterWatched(data))
       queryClient.setQueryData(['profileRatings', userId], (data: unknown) => filterRatings(data))
       queryClient.invalidateQueries({ queryKey: ['recentlyWatched', userId] })
+      queryClient.invalidateQueries({ queryKey: ['recentlyWatchedAll'] })
       queryClient.invalidateQueries({ queryKey: ['profileWatched', userId] })
       queryClient.invalidateQueries({ queryKey: ['profileRatings', userId] })
       queryClient.invalidateQueries({ queryKey: ['watchedMovieRow', userId, movieId] })
