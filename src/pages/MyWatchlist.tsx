@@ -17,10 +17,12 @@ function IconInfo() {
   )
 }
 
-function IconCheckCircle() {
+function IconPeople() {
   return (
-    <svg className={iconClass} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    <svg className={`${iconClass} text-green-400`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="9" cy="7" r="2.5" strokeWidth={2} />
+      <circle cx="15" cy="7" r="2.5" strokeWidth={2} />
+      <path strokeWidth={2} d="M5 19c0-2.2 1.8-4 4-4s4 1.8 4 4M13 19c0-2.2 1.8-4 4-4s4 1.8 4 4" />
     </svg>
   )
 }
@@ -78,7 +80,6 @@ export default function MyWatchlist() {
     isLoading,
     add,
     addError,
-    removeAsWatched,
     removeFromList,
     reorder,
   } = usePrivateWatchlist(user?.id ?? null)
@@ -103,28 +104,22 @@ export default function MyWatchlist() {
     }
   }
 
-  const handleMarkWatched = async (listId: string, movieId: string) => {
-    if (!user) return
-    await removeAsWatched({ listId, movieId, userId: user.id })
-    setMovieDetail(null)
-    setDetailEntry(null)
-  }
-
   const handleRemoveFromList = async (listId: string) => {
     await removeFromList(listId)
     setMovieDetail(null)
     setDetailEntry(null)
   }
 
-  const handleAddToShared = async () => {
-    if (!user || !detailEntry?.movies) return
+  const handleAddToShared = async (entry?: PrivateEntry | null) => {
+    const target = entry ?? detailEntry
+    if (!user || !target?.movies) return
     setSharedError(null)
     if (sharedIsFull) {
       setSharedError(SHARED_FULL_MESSAGE)
       return
     }
     try {
-      await addToShared({ tmdbId: detailEntry.movies.tmdb_id, userId: user.id })
+      await addToShared({ tmdbId: target.movies.tmdb_id, userId: user.id })
       setMovieDetail(null)
       setDetailEntry(null)
     } catch (e) {
@@ -220,6 +215,11 @@ export default function MyWatchlist() {
           {addError instanceof Error ? addError.message : 'Failed to add'}
         </p>
       )}
+      {sharedError && (
+        <p className="text-sm text-amber-400 mb-2" role="alert">
+          {sharedError}
+        </p>
+      )}
       {searching && (
         <div
           className="fixed inset-0 z-10 flex flex-col justify-end sm:justify-center sm:p-4 bg-black/70"
@@ -262,7 +262,7 @@ export default function MyWatchlist() {
               key={entry.id}
               index={i}
               entry={entry}
-              onMarkWatched={handleMarkWatched}
+              onAddToShared={() => handleAddToShared(entry)}
               onRemoveFromList={handleRemoveFromList}
               onShowDetail={openDetail}
               formatDateAdded={formatDateAdded}
@@ -313,21 +313,12 @@ export default function MyWatchlist() {
             <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => handleMarkWatched(detailEntry.id, detailEntry.movie_id)}
-                className="touch-target inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-500 active:bg-green-500 font-medium"
-                title="Mark watched"
-                aria-label="Mark watched"
-              >
-                <IconCheckCircle />
-                <span>Mark watched</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleAddToShared}
-                className="touch-target inline-flex items-center justify-center gap-2 px-4 py-3 border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
+                onClick={() => handleAddToShared()}
+                className="touch-target inline-flex items-center justify-center gap-2 px-4 py-3 bg-accent text-deep-bg rounded-lg hover:bg-accent-hover active:bg-accent-hover font-medium"
                 title="Add to shared watchlist"
                 aria-label="Add to shared watchlist"
               >
+                <IconPeople />
                 <span>Add to shared watchlist</span>
               </button>
               <button
@@ -362,7 +353,7 @@ export default function MyWatchlist() {
 function PrivateListRow({
   index,
   entry,
-  onMarkWatched,
+  onAddToShared,
   onRemoveFromList,
   onShowDetail,
   formatDateAdded,
@@ -381,7 +372,7 @@ function PrivateListRow({
 }: {
   index: number
   entry: PrivateEntry
-  onMarkWatched: (listId: string, movieId: string) => void
+  onAddToShared: () => void
   onRemoveFromList: (listId: string) => void
   onShowDetail: (entry: PrivateEntry) => void
   formatDateAdded: (iso: string) => string
@@ -459,12 +450,12 @@ function PrivateListRow({
         </button>
         <button
           type="button"
-          onClick={() => onMarkWatched(entry.id, entry.movie_id)}
-          className="touch-target p-2 flex items-center justify-center text-green-400 hover:text-green-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
-          title="Mark watched"
-          aria-label="Mark watched"
+          onClick={onAddToShared}
+          className="touch-target p-2 flex items-center justify-center text-accent-muted hover:text-accent rounded-lg hover:bg-deep-input active:bg-deep-input"
+          title="Add to shared watchlist"
+          aria-label="Add to shared watchlist"
         >
-          <IconCheckCircle />
+          <IconPeople />
         </button>
         <button
           type="button"
