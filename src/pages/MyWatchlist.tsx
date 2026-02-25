@@ -120,6 +120,7 @@ export default function MyWatchlist() {
     }
     try {
       await addToShared({ tmdbId: target.movies.tmdb_id, userId: user.id })
+      await removeFromList(target.id)
       setMovieDetail(null)
       setDetailEntry(null)
     } catch (e) {
