@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getMovieByTmdbId } from '../services/tmdb'
 import { posterUrl } from '../services/tmdb'
@@ -18,6 +18,7 @@ function formatRuntime(minutes: number | null): string {
 
 export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>()
+  const navigate = useNavigate()
   const tmdbId = slug != null ? parseMovieSlug(slug) : null
   const { user } = useAuth()
   const { data: movie, isLoading } = useQuery({
@@ -56,12 +57,13 @@ export default function MovieDetail() {
 
   return (
     <div className="max-w-2xl w-full">
-      <Link
-        to="/"
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
         className="touch-target min-h-[44px] inline-flex items-center text-sm text-accent-muted hover:text-accent mb-4 -ml-1 px-1"
       >
         ← Back
-      </Link>
+      </button>
       <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
         <div className="w-full sm:w-40 flex-shrink-0 mx-auto sm:mx-0">
           {poster ? (
