@@ -1,12 +1,11 @@
-import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useState, useRef } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../services/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
 import { useRemoveRating } from '../hooks/useRatings'
 import { posterUrl } from '../services/tmdb'
-import { Link } from 'react-router-dom'
 import { movieDetailPath } from '../utils/routes'
 
 interface RatingRow {
@@ -79,6 +78,10 @@ export default function Profile() {
   const removeFromWatched = useRemoveFromWatched(isOwnProfile ? user?.id ?? null : null)
   const removeRating = useRemoveRating(isOwnProfile ? user?.id ?? null : null)
   const [showStatsModal, setShowStatsModal] = useState(false)
+  const [watchedModalEntry, setWatchedModalEntry] = useState<WatchedMovieEntry | null>(null)
+  const longPressEntryRef = useRef<WatchedMovieEntry | null>(null)
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const navigate = useNavigate()
   const totalRated = ratings.length
   const numericRatings = ratings.filter((r) => r.rating >= 0)
   const avgRating =
@@ -276,61 +279,154 @@ export default function Profile() {
         ) : watchedMoviesMerged.length === 0 ? (
           <p className="text-deep-muted">No watched movies yet.</p>
         ) : (
-          <ul className="space-y-3">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4">
             {watchedMoviesMerged.map((entry) => (
-              <li key={entry.movie_id} className="flex items-center gap-3 bg-deep-surface border border-deep-border rounded-lg p-3">
-                <div className="w-12 h-18 flex-shrink-0 rounded overflow-hidden bg-deep-input">
+              <div
+                key={entry.movie_id}
+                role="button"
+                tabIndex={0}
+                className="flex flex-col rounded-lg overflow-hidden bg-deep-surface border border-deep-border focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-deep-bg"
+                onClick={() => {
+                  if (longPressEntryRef.current === entry) {
+                    longPressEntryRef.current = null
+                    return
+                  }
+                  navigate(movieDetailPath(entry.movie.title, entry.movie.tmdb_id))
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setWatchedModalEntry(entry)
+                }}
+                onTouchStart={() => {
+                  longPressTimerRef.current = setTimeout(() => {
+                    longPressTimerRef.current = null
+                    longPressEntryRef.current = entry
+                    setWatchedModalEntry(entry)
+                    if (navigator.vibrate) navigator.vibrate(50)
+                  }, 500)
+                }}
+                onTouchEnd={() => {
+                  if (longPressTimerRef.current) {
+                    clearTimeout(longPressTimerRef.current)
+                    longPressTimerRef.current = null
+                  }
+                }}
+                onTouchCancel={() => {
+                  if (longPressTimerRef.current) {
+                    clearTimeout(longPressTimerRef.current)
+                    longPressTimerRef.current = null
+                  }
+                }}
+              >
+                <div className="aspect-[2/3] w-full flex-shrink-0 overflow-hidden bg-deep-input">
                   {entry.movie.poster_path ? (
                     <img
-                      src={posterUrl(entry.movie.poster_path) ?? ''}
+                      src={posterUrl(entry.movie.poster_path, 'w342') ?? ''}
                       alt={entry.movie.title}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
+                    <div className="w-full h-full flex items-center justify-center text-deep-muted text-sm">—</div>
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <Link to={movieDetailPath(entry.movie.title, entry.movie.tmdb_id)} className="font-medium text-accent-muted hover:text-accent truncate block">
+                <div className="px-2 py-1.5 min-w-0">
+                  <p className="text-gray-100 text-sm font-medium truncate" title={entry.movie.title}>
                     {entry.movie.title}
-                  </Link>
-                  {entry.watchedRow && (
-                    <p className="text-sm text-deep-muted">
-                      Watched {new Date(entry.watchedRow.watched_at).toLocaleDateString()}
-                    </p>
-                  )}
-                  <p className="text-sm text-deep-muted">
-                    {entry.rating === undefined ? (
-                      'Needs Rating'
-                    ) : entry.rating.rating === -1 ? (
-                      'DNF'
-                    ) : (
-                      <>
-                        {isOwnProfile ? 'Your rating' : 'Rating'}: {entry.rating.rating}/10
-                      </>
-                    )}
                   </p>
-                  {isOwnProfile && (entry.watchedRow || entry.rating) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!window.confirm(`Remove "${entry.movie.title}" from your watched list?`)) return
-                        entry.watchedRow
-                          ? removeFromWatched.mutate({ watchedRowId: entry.watchedRow.id, movieId: entry.movie_id })
-                          : removeRating.mutate(entry.movie_id)
-                      }}
-                      disabled={removeFromWatched.isPending || removeRating.isPending}
-                      className="touch-target min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-sm rounded-lg border border-deep-border bg-deep-surface text-deep-muted hover:text-red-400 hover:border-red-400/50 disabled:opacity-50 mt-2"
-                    >
-                      {removeFromWatched.isPending || removeRating.isPending ? '…' : 'Remove'}
-                    </button>
-                  )}
+                  <p className="text-deep-muted text-xs">
+                    {entry.rating === undefined
+                      ? 'Your Rating: Needs Rating'
+                      : entry.rating.rating === -1
+                        ? 'Your Rating: DNF'
+                        : `Your Rating: ${entry.rating.rating}/10`}
+                  </p>
                 </div>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </section>
+
+      {watchedModalEntry && (
+        <div
+          className="fixed inset-0 z-10 flex flex-col justify-end sm:justify-center sm:p-4 bg-black/70"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left)',
+            paddingRight: 'env(safe-area-inset-right)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+          role="dialog"
+          aria-modal
+          aria-label="Movie details"
+        >
+          <div className="bg-deep-surface border border-deep-border rounded-t-xl sm:rounded-lg sm:max-w-md sm:mx-auto overflow-auto max-h-[90vh] sm:max-h-[85vh] pt-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="flex gap-4">
+              <div className="w-20 flex-shrink-0 rounded overflow-hidden bg-deep-input aspect-[2/3]">
+                {watchedModalEntry.movie.poster_path ? (
+                  <img
+                    src={posterUrl(watchedModalEntry.movie.poster_path, 'w185') ?? ''}
+                    alt={watchedModalEntry.movie.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-deep-muted text-xs">—</div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-gray-100">{watchedModalEntry.movie.title}</h3>
+                {watchedModalEntry.movie.runtime != null && watchedModalEntry.movie.runtime > 0 && (
+                  <p className="text-sm text-deep-muted mt-0.5">{formatRuntime(watchedModalEntry.movie.runtime)}</p>
+                )}
+                <p className="text-sm text-deep-muted mt-1">
+                  {watchedModalEntry.rating === undefined
+                    ? 'Needs Rating'
+                    : watchedModalEntry.rating.rating === -1
+                      ? 'DNF'
+                      : `${watchedModalEntry.rating.rating}/10`}
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigate(movieDetailPath(watchedModalEntry.movie.title, watchedModalEntry.movie.tmdb_id))
+                  setWatchedModalEntry(null)
+                }}
+                className="touch-target px-4 py-3 border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
+              >
+                View movie
+              </button>
+              {isOwnProfile && (watchedModalEntry.watchedRow || watchedModalEntry.rating) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!window.confirm(`Remove "${watchedModalEntry.movie.title}" from your watched list?`)) return
+                    watchedModalEntry.watchedRow
+                      ? removeFromWatched.mutate({
+                          watchedRowId: watchedModalEntry.watchedRow.id,
+                          movieId: watchedModalEntry.movie_id,
+                        })
+                      : removeRating.mutate(watchedModalEntry.movie_id)
+                    setWatchedModalEntry(null)
+                  }}
+                  disabled={removeFromWatched.isPending || removeRating.isPending}
+                  className="touch-target px-4 py-3 border border-red-400/50 text-red-400 rounded-lg hover:bg-red-400/10 active:bg-red-400/10 disabled:opacity-50"
+                >
+                  {removeFromWatched.isPending || removeRating.isPending ? '…' : 'Remove from list'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setWatchedModalEntry(null)}
+                className="touch-target px-4 py-3 border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
