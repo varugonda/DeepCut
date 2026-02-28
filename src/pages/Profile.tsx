@@ -95,6 +95,8 @@ export default function Profile() {
   const shit = numericRatings.length > 0
     ? numericRatings.reduce((worst, r) => (r.rating < worst.rating ? r : worst), numericRatings[0])
     : null
+  const hits = hit != null ? numericRatings.filter((r) => r.rating === hit.rating) : []
+  const shits = shit != null ? numericRatings.filter((r) => r.rating === shit.rating) : []
 
   function formatRuntime(minutes: number): string {
     if (minutes < 60) return `${minutes} min`
@@ -257,15 +259,31 @@ export default function Profile() {
               </div>
               <div>
                 <p className="text-sm text-deep-muted mb-0.5">Hit</p>
-                <p className="text-gray-100 font-medium">
-                  {hit?.movies ? `${hit.movies.title} (${hit.rating}/10)` : '—'}
-                </p>
+                <div className="text-gray-100 font-medium">
+                  {hits.length > 0 ? (
+                    hits.map((r) => (
+                      <p key={r.movie_id}>
+                        {r.movies?.title ?? '—'} ({r.rating}/10)
+                      </p>
+                    ))
+                  ) : (
+                    <p>—</p>
+                  )}
+                </div>
               </div>
               <div>
                 <p className="text-sm text-deep-muted mb-0.5">Shit</p>
-                <p className="text-gray-100 font-medium">
-                  {shit?.movies ? `${shit.movies.title} (${shit.rating}/10)` : '—'}
-                </p>
+                <div className="text-gray-100 font-medium">
+                  {shits.length > 0 ? (
+                    shits.map((r) => (
+                      <p key={r.movie_id}>
+                        {r.movies?.title ?? '—'} ({r.rating}/10)
+                      </p>
+                    ))
+                  ) : (
+                    <p>—</p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
