@@ -30,6 +30,7 @@ export default function Profile() {
   const [displayNameEdit, setDisplayNameEdit] = useState('')
   const [savingName, setSavingName] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
+  const [editingDisplayName, setEditingDisplayName] = useState(false)
   const currentDisplayName = (user?.user_metadata?.display_name as string) ?? ''
 
   const { data: profileDisplayName } = useQuery({
@@ -159,6 +160,7 @@ export default function Profile() {
     try {
       await updateDisplayName(value)
       setDisplayNameEdit('')
+      setEditingDisplayName(false)
     } catch (e) {
       setNameError(e instanceof Error ? e.message : 'Failed to update name')
     } finally {
@@ -178,27 +180,65 @@ export default function Profile() {
       {isOwnProfile && (
         <section className="mb-6">
           <h2 className="text-lg font-medium mb-2 text-gray-100">Display name</h2>
-          <p className="text-sm text-deep-muted mb-2">
-            Shown in the nav and on your profile. Leave blank to use your email.
-          </p>
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
-            <input
-              type="text"
-              value={displayNameEdit !== '' ? displayNameEdit : currentDisplayName}
-              onChange={(e) => setDisplayNameEdit(e.target.value)}
-              placeholder="Display name"
-              className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-3 text-base w-full sm:w-64 min-h-[44px] placeholder-deep-muted"
-            />
-            <button
-              type="button"
-              onClick={handleSaveDisplayName}
-              disabled={savingName}
-              className="touch-target min-h-[44px] px-4 py-3 border border-accent-muted text-accent rounded-lg hover:bg-deep-input active:bg-deep-input disabled:opacity-50 shrink-0"
-            >
-              {savingName ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-          {nameError && <p className="text-sm text-red-400 mt-1">{nameError}</p>}
+          {editingDisplayName ? (
+            <>
+              <p className="text-sm text-deep-muted mb-2">
+                Shown in the nav and on your profile. Leave blank to use your email.
+              </p>
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+                <input
+                  type="text"
+                  value={displayNameEdit}
+                  onChange={(e) => setDisplayNameEdit(e.target.value)}
+                  placeholder="Display name"
+                  className="rounded-lg border border-deep-border bg-deep-input text-gray-100 px-3 py-3 text-base w-full sm:w-64 min-h-[44px] placeholder-deep-muted"
+                  autoFocus
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveDisplayName}
+                    disabled={savingName}
+                    className="touch-target min-h-[44px] px-4 py-3 border border-accent-muted text-accent rounded-lg hover:bg-deep-input active:bg-deep-input disabled:opacity-50 shrink-0"
+                  >
+                    {savingName ? 'Saving…' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingDisplayName(false)
+                      setDisplayNameEdit('')
+                      setNameError(null)
+                    }}
+                    className="touch-target min-h-[44px] px-4 py-3 border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input shrink-0"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+              {nameError && <p className="text-sm text-red-400 mt-1">{nameError}</p>}
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <p className="text-gray-100 font-medium">
+                {currentDisplayName || <span className="text-deep-muted italic">No display name</span>}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setDisplayNameEdit('')
+                  setEditingDisplayName(true)
+                  setNameError(null)
+                }}
+                className="touch-target min-w-[44px] min-h-[44px] flex items-center justify-center text-deep-muted hover:text-accent rounded-lg active:bg-deep-input"
+                aria-label="Edit display name"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+            </div>
+          )}
         </section>
       )}
 
