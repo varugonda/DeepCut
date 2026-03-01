@@ -80,6 +80,9 @@ export default function Profile() {
   const removeRating = useRemoveRating(isOwnProfile ? user?.id ?? null : null)
   const [showStatsModal, setShowStatsModal] = useState(false)
   const [watchedModalEntry, setWatchedModalEntry] = useState<WatchedMovieEntry | null>(null)
+  const [sortBy, setSortBy] = useState<'rating' | 'alpha'>('rating')
+  const [ratingDir, setRatingDir] = useState<'asc' | 'desc'>('desc')
+  const [alphaDir, setAlphaDir] = useState<'a-z' | 'z-a'>('a-z')
   const longPressEntryRef = useRef<WatchedMovieEntry | null>(null)
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const navigate = useNavigate()
@@ -138,6 +141,28 @@ export default function Profile() {
       })
     }
     return [...byMovie.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  })()
+
+  const watchedMoviesSorted: WatchedMovieEntry[] = (() => {
+    const list = [...watchedMoviesMerged]
+    const ratingNum = (e: WatchedMovieEntry) =>
+      e.rating === undefined ? -2 : e.rating.rating === -1 ? -1 : e.rating.rating
+    const isDNF = (e: WatchedMovieEntry) => e.rating !== undefined && e.rating.rating === -1
+    if (sortBy === 'rating') {
+      list.sort((a, b) => {
+        const aDnf = isDNF(a)
+        const bDnf = isDNF(b)
+        if (aDnf && !bDnf) return 1
+        if (!aDnf && bDnf) return -1
+        if (aDnf && bDnf) return 0
+        return ratingDir === 'desc' ? ratingNum(b) - ratingNum(a) : ratingNum(a) - ratingNum(b)
+      })
+    } else {
+      const cmp = (a: WatchedMovieEntry, b: WatchedMovieEntry) =>
+        a.movie.title.localeCompare(b.movie.title, undefined, { sensitivity: 'base' })
+      list.sort((a, b) => (alphaDir === 'a-z' ? cmp(a, b) : cmp(b, a)))
+    }
+    return list
   })()
 
   // Sum runtime once per movie (no dupes); include all entries (rated or unrated).
@@ -337,8 +362,39 @@ export default function Profile() {
         ) : watchedMoviesMerged.length === 0 ? (
           <p className="text-deep-muted">No watched movies yet.</p>
         ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  if (sortBy === 'rating') setRatingDir((d) => (d === 'desc' ? 'asc' : 'desc'))
+                  else setSortBy('rating')
+                }}
+                className={`touch-target min-h-[40px] px-3 py-2 text-sm rounded-lg border font-medium ${
+                  sortBy === 'rating'
+                    ? 'border-accent text-accent bg-accent/10'
+                    : 'border-deep-border text-deep-muted bg-deep-surface hover:text-gray-300'
+                }`}
+              >
+                Rating {sortBy === 'rating' ? (ratingDir === 'desc' ? '↑' : '↓') : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (sortBy === 'alpha') setAlphaDir((d) => (d === 'a-z' ? 'z-a' : 'a-z'))
+                  else setSortBy('alpha')
+                }}
+                className={`touch-target min-h-[40px] px-3 py-2 text-sm rounded-lg border font-medium ${
+                  sortBy === 'alpha'
+                    ? 'border-accent text-accent bg-accent/10'
+                    : 'border-deep-border text-deep-muted bg-deep-surface hover:text-gray-300'
+                }`}
+              >
+                Title {sortBy === 'alpha' ? (alphaDir === 'a-z' ? '↑' : '↓') : ''}
+              </button>
+            </div>
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
-            {watchedMoviesMerged.map((entry) => (
+            {watchedMoviesSorted.map((entry) => (
               <div
                 key={entry.movie_id}
                 role="button"
@@ -402,6 +458,7 @@ export default function Profile() {
               </div>
             ))}
           </div>
+          </>
         )}
       </section>
 
