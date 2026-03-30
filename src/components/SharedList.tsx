@@ -3,6 +3,7 @@ import { useSharedList } from '../hooks/useSharedList'
 import { getMovieById } from '../services/tmdb'
 import { posterUrl } from '../services/tmdb'
 import MovieSearch from './MovieSearch'
+import MovieStreamingProviders from './MovieStreamingProviders'
 import { useState } from 'react'
 import type { Movie } from '../types'
 
@@ -82,9 +83,9 @@ export default function SharedList() {
     }
   }
 
-  const handleMarkWatched = async (listId: string, movieId: string) => {
+  const handleMarkWatched = async (listId: string, movieId: string, movieTitle?: string) => {
     if (!user) return
-    await removeAsWatched({ listId, movieId, userId: user.id })
+    await removeAsWatched({ listId, movieId, userId: user.id, movieTitle })
     setMovieDetail(null)
     setDetailEntry(null)
   }
@@ -313,10 +314,11 @@ export default function SharedList() {
               <p className="text-sm text-deep-muted">Runtime: {formatRuntime(movieDetail.runtime)}</p>
             )}
             <p className="text-sm text-gray-300 mt-2">{movieDetail.overview}</p>
+            <MovieStreamingProviders tmdbId={movieDetail.tmdb_id} />
             <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => handleMarkWatched(detailEntry.id, detailEntry.movie_id)}
+                onClick={() => handleMarkWatched(detailEntry.id, detailEntry.movie_id, movieDetail.title)}
                 className="touch-target inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-500 active:bg-green-500 font-medium"
                 title="Mark watched"
                 aria-label="Mark watched"
@@ -390,7 +392,7 @@ function SharedListRow({
     added_at: string
     movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
   }
-  onMarkWatched: (listId: string, movieId: string) => void
+  onMarkWatched: (listId: string, movieId: string, movieTitle?: string) => void
   onRemoveFromList: (listId: string) => void
   onShowDetail: (entry: { id: string; movie_id: string; added_at?: string }) => void
   formatDateAdded: (iso: string) => string
@@ -472,7 +474,7 @@ function SharedListRow({
         </button>
         <button
           type="button"
-          onClick={() => onMarkWatched(entry.id, entry.movie_id)}
+          onClick={() => onMarkWatched(entry.id, entry.movie_id, entry.movies?.title ?? undefined)}
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
           className="touch-target p-2 flex items-center justify-center text-green-400 hover:text-green-300 rounded-lg hover:bg-deep-input active:bg-deep-input"

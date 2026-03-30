@@ -69,7 +69,17 @@ export function useSharedList() {
   })
 
   const removeAsWatchedMutation = useMutation({
-    mutationFn: async ({ listId, movieId, userId }: { listId: string; movieId: string; userId: string }) => {
+    mutationFn: async ({
+      listId,
+      movieId,
+      userId,
+      movieTitle,
+    }: {
+      listId: string
+      movieId: string
+      userId: string
+      movieTitle?: string
+    }) => {
       if (isOnline()) {
         const { error } = await supabase.from('watched_movies').insert({ movie_id: movieId, user_id: userId })
         if (error) throw error
@@ -82,19 +92,37 @@ export function useSharedList() {
           added_at: x.added_at,
           position: x.position,
         })))
+        return { movieTitle }
       } else {
         await addToSyncQueue('watched_movies_insert', { movie_id: movieId, user_id: userId })
         await addToSyncQueue('shared_list_delete', { id: listId })
         await db.sharedList.delete(listId)
       }
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: async (_data, variables) => {
       const uid = variables?.userId
       queryClient.invalidateQueries({ queryKey: ['sharedList'] })
+      queryClient.invalidateQueries({ queryKey: ['addQueue'] })
       queryClient.invalidateQueries({ queryKey: ['watchedMovies'] })
       if (uid) {
         queryClient.invalidateQueries({ queryKey: ['recentlyWatched', uid] })
         queryClient.invalidateQueries({ queryKey: ['profileWatched', uid] })
+      }
+      const movieTitle = variables?.movieTitle ?? (_data as { movieTitle?: string } | undefined)?.movieTitle
+      if (movieTitle && uid) {
+        const url = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/send-push-new-watched`
+        try {
+          await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''}`,
+            },
+            body: JSON.stringify({ movieTitle, userIdWhoWatched: uid }),
+          })
+        } catch {
+          // Best-effort: don't block UI if push service fails
+        }
       }
     },
   })

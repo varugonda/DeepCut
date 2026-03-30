@@ -1,0 +1,26 @@
+{
+  "publicKey": {
+    "kty": "EC",
+    "crv": "P-256",
+    "alg": "ES256",
+    "x": "EG3DXD-ONHT8mxDkweyeoUI1mIThrqX93Sh6B0sGvH0",
+    "y": "5H74tPW1HRFC4Y0HGdR7r0pEZ17uZJV0DhRl9FEXfOE",
+    "key_ops": [
+      "verify"
+    ],
+    "ext": true
+  },
+  "privateKey": {
+    "kty": "EC",
+    "crv": "P-256",
+    "alg": "ES256",
+    "x": "EG3DXD-ONHT8mxDkweyeoUI1mIThrqX93Sh6B0sGvH0",
+    "y": "5H74tPW1HRFC4Y0HGdR7r0pEZ17uZJV0DhRl9FEXfOE",
+    "d": "xy4-64e4Op1zXeFz7mXoEuarzoDWQZNa9HJWehrBMqk",
+    "key_ops": [
+      "sign"
+    ],
+    "ext": true
+  }
+}
+your application server key is: BBBtw1w_jjR0_JsQ5MHsnqFCNZiE4a6l_d0oegdLBrx95H74tPW1HRFC4Y0HGdR7r0pEZ17uZJV0DhRl9FEXfOE

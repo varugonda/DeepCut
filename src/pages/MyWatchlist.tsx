@@ -5,6 +5,7 @@ import { useSharedList } from '../hooks/useSharedList'
 import { getMovieById } from '../services/tmdb'
 import { posterUrl } from '../services/tmdb'
 import MovieSearch from '../components/MovieSearch'
+import MovieStreamingProviders from '../components/MovieStreamingProviders'
 import type { Movie } from '../types'
 
 const iconClass = 'w-5 h-5 shrink-0'
@@ -306,6 +307,7 @@ export default function MyWatchlist() {
               <p className="text-sm text-deep-muted">Runtime: {formatRuntime(movieDetail.runtime)}</p>
             )}
             <p className="text-sm text-gray-300 mt-2">{movieDetail.overview}</p>
+            <MovieStreamingProviders tmdbId={movieDetail.tmdb_id} />
             {sharedError && (
               <p className="mt-3 text-sm text-amber-400" role="alert">
                 {sharedError}

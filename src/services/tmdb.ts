@@ -15,6 +15,39 @@ export function posterUrl(path: string | null, size: 'w92' | 'w154' | 'w185' | '
   return `${IMAGE_BASE}/${size}${path}`
 }
 
+export function providerLogoUrl(path: string | null, size: 'w45' | 'w92' = 'w45'): string | null {
+  if (!path) return null
+  return `${IMAGE_BASE}/${size}${path}`
+}
+
+/** Subscription streaming (flatrate) — excludes rent / buy. */
+export interface FlatrateProvider {
+  logo_path: string | null
+  provider_id: number
+  provider_name: string
+}
+
+const WATCH_REGION = 'US' as const
+
+interface TMDBWatchResults {
+  results?: Record<string, { flatrate?: FlatrateProvider[] }>
+}
+
+/**
+ * TMDB/JustWatch: `flatrate` = included with subscription; not rent or purchase.
+ * United States listings only (`results.US`).
+ */
+export async function getMovieFlatrateProviders(
+  tmdbId: number
+): Promise<{ region: typeof WATCH_REGION; providers: FlatrateProvider[] }> {
+  const key = getApiKey()
+  const res = await fetch(`${TMDB_BASE}/movie/${tmdbId}/watch/providers?api_key=${key}`)
+  if (!res.ok) return { region: WATCH_REGION, providers: [] }
+  const data = (await res.json()) as TMDBWatchResults
+  const flatrate = data.results?.[WATCH_REGION]?.flatrate
+  return { region: WATCH_REGION, providers: flatrate ?? [] }
+}
+
 interface TMDBMovieResult {
   id: number
   title: string
