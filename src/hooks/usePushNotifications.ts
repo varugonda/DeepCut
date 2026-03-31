@@ -85,6 +85,9 @@ export function usePushNotifications(userId: string | null) {
       )
       if (insertError) throw insertError
       setIsSubscribed(true)
+      if (typeof Notification !== 'undefined') {
+        setPermission(Notification.permission)
+      }
       queryClient.invalidateQueries({ queryKey: ['pushSubscription'] })
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to enable notifications'
@@ -103,6 +106,9 @@ export function usePushNotifications(userId: string | null) {
       const reg = await navigator.serviceWorker.ready
       const sub = await reg.pushManager.getSubscription()
       if (sub) await sub.unsubscribe()
+      if (typeof Notification !== 'undefined') {
+        setPermission(Notification.permission)
+      }
       const { data: rows } = await supabase
         .from('push_subscriptions')
         .select('id')

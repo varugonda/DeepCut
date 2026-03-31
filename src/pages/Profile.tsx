@@ -7,6 +7,7 @@ import { useRemoveFromWatched } from '../hooks/useRemoveFromWatched'
 import { useRemoveRating } from '../hooks/useRatings'
 import { posterUrl } from '../services/tmdb'
 import { movieDetailPath } from '../utils/routes'
+import PushNotificationCard from '../components/PushNotificationCard'
 
 interface RatingRow {
   id: string
@@ -264,6 +265,13 @@ export default function Profile() {
               </button>
             </div>
           )}
+        </section>
+      )}
+
+      {isOwnProfile && (
+        <section className="mb-6">
+          <h2 className="text-lg font-medium mb-2 text-gray-100">Notifications</h2>
+          <PushNotificationCard userId={user?.id ?? null} />
         </section>
       )}
 

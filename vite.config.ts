@@ -11,6 +11,9 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
+      devOptions: {
+        enabled: true,
+      },
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
       },
