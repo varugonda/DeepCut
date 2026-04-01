@@ -3,8 +3,8 @@
     "kty": "EC",
     "crv": "P-256",
     "alg": "ES256",
-    "x": "EG3DXD-ONHT8mxDkweyeoUI1mIThrqX93Sh6B0sGvH0",
-    "y": "5H74tPW1HRFC4Y0HGdR7r0pEZ17uZJV0DhRl9FEXfOE",
+    "x": "RHYdzDyFOiHROxwuxqY9WXvI93wAThJ3ZlAfBColEzY",
+    "y": "6Du4f90PZV0K-PSCy8XNIT4WSdcDzLGwCWPfAfbYWIM",
     "key_ops": [
       "verify"
     ],
@@ -14,13 +14,13 @@
     "kty": "EC",
     "crv": "P-256",
     "alg": "ES256",
-    "x": "EG3DXD-ONHT8mxDkweyeoUI1mIThrqX93Sh6B0sGvH0",
-    "y": "5H74tPW1HRFC4Y0HGdR7r0pEZ17uZJV0DhRl9FEXfOE",
-    "d": "xy4-64e4Op1zXeFz7mXoEuarzoDWQZNa9HJWehrBMqk",
+    "x": "RHYdzDyFOiHROxwuxqY9WXvI93wAThJ3ZlAfBColEzY",
+    "y": "6Du4f90PZV0K-PSCy8XNIT4WSdcDzLGwCWPfAfbYWIM",
+    "d": "n-pYEdAqkkBAQiOTZPXFhm0wjr6JCHx8-gYdLpNkPEk",
     "key_ops": [
       "sign"
     ],
     "ext": true
   }
 }
-your application server key is: BBBtw1w_jjR0_JsQ5MHsnqFCNZiE4a6l_d0oegdLBrx95H74tPW1HRFC4Y0HGdR7r0pEZ17uZJV0DhRl9FEXfOE
+your application server key is: BER2Hcw8hToh0TscLsamPVl7yPd8AE4Sd2ZQHwQqJRM26Du4f90PZV0K-PSCy8XNIT4WSdcDzLGwCWPfAfbYWIM

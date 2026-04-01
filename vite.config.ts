@@ -13,6 +13,7 @@ export default defineConfig({
       filename: 'sw.ts',
       devOptions: {
         enabled: true,
+        type: 'module',
       },
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],

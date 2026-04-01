@@ -15,6 +15,22 @@ function urlBase64ToApplicationServerKey(base64: string): Uint8Array<ArrayBuffer
   return out
 }
 
+/**
+ * `navigator.serviceWorker.ready` never resolves until a worker is registered.
+ * `virtual:pwa-register` may not have finished (or failed) when the user taps Enable;
+ * registering here uses the same URLs as vite-plugin-pwa (dev-sw in serve, sw.js in build).
+ * injectManifest builds the SW as ESM (`import`); `type: 'classic'` makes the browser reject it.
+ */
+async function ensurePushServiceWorker(): Promise<ServiceWorkerRegistration> {
+  const scope = import.meta.env.BASE_URL
+  const base = scope.endsWith('/') ? scope : `${scope}/`
+  const scriptUrl = import.meta.env.DEV ? `${base}dev-sw.js?dev-sw` : `${base}sw.js`
+  const existing = await navigator.serviceWorker.getRegistration()
+  if (existing?.active) return existing
+  await navigator.serviceWorker.register(scriptUrl, { scope, type: 'module' })
+  return navigator.serviceWorker.ready
+}
+
 export function usePushNotifications(userId: string | null) {
   const queryClient = useQueryClient()
   const [permission, setPermission] = useState<NotificationPermission>('default')
@@ -36,7 +52,7 @@ export function usePushNotifications(userId: string | null) {
   const checkExistingSubscription = useCallback(async () => {
     if (!userId || !isSupported) return
     try {
-      const reg = await navigator.serviceWorker.ready
+      const reg = await ensurePushServiceWorker()
       const sub = await reg.pushManager.getSubscription()
       setIsSubscribed(!!sub)
     } catch {
@@ -60,7 +76,7 @@ export function usePushNotifications(userId: string | null) {
     setIsLoading(true)
     setError(null)
     try {
-      const reg = await navigator.serviceWorker.ready
+      const reg = await ensurePushServiceWorker()
       let sub = await reg.pushManager.getSubscription()
       const applicationServerKey = urlBase64ToApplicationServerKey(VAPID_PUBLIC_KEY)
       if (!sub) {
@@ -103,7 +119,7 @@ export function usePushNotifications(userId: string | null) {
     setIsLoading(true)
     setError(null)
     try {
-      const reg = await navigator.serviceWorker.ready
+      const reg = await ensurePushServiceWorker()
       const sub = await reg.pushManager.getSubscription()
       if (sub) await sub.unsubscribe()
       if (typeof Notification !== 'undefined') {

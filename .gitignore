@@ -28,3 +28,4 @@ dist-ssr
 .env.local
 .env.production.local
 .env.development.local
+docs/Vapid keys JSON output.txt
