@@ -80,6 +80,7 @@ export default function Profile() {
   const removeFromWatched = useRemoveFromWatched(isOwnProfile ? user?.id ?? null : null)
   const removeRating = useRemoveRating(isOwnProfile ? user?.id ?? null : null)
   const [showStatsModal, setShowStatsModal] = useState(false)
+  const [profileSettingsOpen, setProfileSettingsOpen] = useState(false)
   const [watchedModalEntry, setWatchedModalEntry] = useState<WatchedMovieEntry | null>(null)
   const [sortBy, setSortBy] = useState<'rating' | 'alpha'>('rating')
   const [ratingDir, setRatingDir] = useState<'asc' | 'desc'>('desc')
@@ -270,8 +271,36 @@ export default function Profile() {
 
       {isOwnProfile && (
         <section className="mb-6">
-          <h2 className="text-lg font-medium mb-2 text-gray-100">Notifications</h2>
-          <PushNotificationCard userId={user?.id ?? null} />
+          <button
+            type="button"
+            id="profile-settings-trigger"
+            onClick={() => setProfileSettingsOpen((o) => !o)}
+            aria-expanded={profileSettingsOpen}
+            aria-controls="profile-settings-panel"
+            className="touch-target min-h-[44px] px-3 py-2 rounded-lg border border-deep-border bg-deep-surface text-gray-300 hover:text-gray-100 hover:bg-deep-input active:bg-deep-input inline-flex items-center gap-2"
+          >
+            Settings
+            <svg
+              className={`w-5 h-5 shrink-0 transition-transform ${profileSettingsOpen ? 'rotate-180' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              aria-hidden
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          {profileSettingsOpen && (
+            <div
+              id="profile-settings-panel"
+              role="region"
+              aria-labelledby="profile-settings-trigger"
+              className="mt-4 pt-4 border-t border-deep-border space-y-3"
+            >
+              <h2 className="text-lg font-medium text-gray-100">Notifications</h2>
+              <PushNotificationCard userId={user?.id ?? null} compactSubscribed />
+            </div>
+          )}
         </section>
       )}
 

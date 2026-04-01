@@ -36,6 +36,7 @@ export function usePushNotifications(userId: string | null) {
   const [permission, setPermission] = useState<NotificationPermission>('default')
   const [isSubscribed, setIsSubscribed] = useState(false)
   const [isSupported, setIsSupported] = useState(false)
+  const [pushStateReady, setPushStateReady] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -50,14 +51,28 @@ export function usePushNotifications(userId: string | null) {
   }, [])
 
   const checkExistingSubscription = useCallback(async () => {
-    if (!userId || !isSupported) return
+    if (!userId) {
+      setIsSubscribed(false)
+      setPushStateReady(true)
+      return
+    }
+    if (!isSupported) {
+      setPushStateReady(true)
+      return
+    }
     try {
       const reg = await ensurePushServiceWorker()
       const sub = await reg.pushManager.getSubscription()
       setIsSubscribed(!!sub)
     } catch {
       setIsSubscribed(false)
+    } finally {
+      setPushStateReady(true)
     }
+  }, [userId, isSupported])
+
+  useEffect(() => {
+    setPushStateReady(false)
   }, [userId, isSupported])
 
   useEffect(() => {
@@ -145,6 +160,7 @@ export function usePushNotifications(userId: string | null) {
     permission,
     isSupported,
     isSubscribed,
+    pushStateReady,
     isLoading,
     error,
     subscribe,

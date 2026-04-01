@@ -14,7 +14,7 @@ export default function Home() {
     <div>
       {user && (
         <div className="mb-4">
-          <PushNotificationCard userId={user.id} />
+          <PushNotificationCard userId={user.id} suppressWhenSubscribed />
         </div>
       )}
       <div className="flex border-b border-deep-border mb-4 gap-1 overflow-x-auto">

@@ -1,13 +1,26 @@
 import { usePushNotifications } from '../hooks/usePushNotifications'
 
+type PushNotificationCardProps = {
+  userId: string | null
+  /** Omit from home once subscribed; waits for subscription check so subscribed users do not briefly see “Enable”. */
+  suppressWhenSubscribed?: boolean
+  /** Narrow layout for the subscribed state (e.g. profile settings). */
+  compactSubscribed?: boolean
+}
+
 /**
  * Shared watchlist: notify when someone marks a movie as watched (via service worker + Edge Function).
  */
-export default function PushNotificationCard({ userId }: { userId: string | null }) {
+export default function PushNotificationCard({
+  userId,
+  suppressWhenSubscribed = false,
+  compactSubscribed = false,
+}: PushNotificationCardProps) {
   const {
     permission,
     isSupported,
     isSubscribed,
+    pushStateReady,
     canAsk,
     isGranted,
     subscribe,
@@ -17,6 +30,11 @@ export default function PushNotificationCard({ userId }: { userId: string | null
   } = usePushNotifications(userId)
 
   if (!userId) return null
+
+  if (suppressWhenSubscribed) {
+    if (!pushStateReady) return null
+    if (isSubscribed) return null
+  }
 
   if (!isSupported) {
     return (
@@ -41,19 +59,39 @@ export default function PushNotificationCard({ userId }: { userId: string | null
   }
 
   if (isSubscribed) {
+    const turnOffBtn = (
+      <button
+        type="button"
+        onClick={() => unsubscribe()}
+        disabled={isLoading}
+        className="touch-target min-h-[44px] px-4 py-2 text-sm font-medium border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input disabled:opacity-50 shrink-0"
+      >
+        {isLoading ? 'Updating…' : 'Turn off notifications'}
+      </button>
+    )
+    if (compactSubscribed) {
+      return (
+        <div className="p-3 rounded-lg bg-deep-surface border border-deep-border space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-gray-300">
+              Shared watchlist alerts are on. You’ll get a notification when someone marks a movie as watched.
+            </p>
+            {turnOffBtn}
+          </div>
+          {error && (
+            <p className="text-sm text-amber-400" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      )
+    }
     return (
       <div className="p-3 rounded-lg bg-deep-surface border border-deep-border">
         <p className="text-sm text-gray-300">
           You’ll get a notification when someone marks a shared watchlist movie as watched.
         </p>
-        <button
-          type="button"
-          onClick={() => unsubscribe()}
-          disabled={isLoading}
-          className="mt-2 touch-target min-h-[44px] px-4 py-2 text-sm font-medium border border-deep-border text-gray-300 rounded-lg hover:bg-deep-input active:bg-deep-input disabled:opacity-50"
-        >
-          {isLoading ? 'Updating…' : 'Turn off notifications'}
-        </button>
+        <div className="mt-2">{turnOffBtn}</div>
         {error && (
           <p className="mt-2 text-sm text-amber-400" role="alert">
             {error}
