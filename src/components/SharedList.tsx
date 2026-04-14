@@ -8,6 +8,8 @@ import { useState } from 'react'
 import type { Movie } from '../types'
 
 const LIST_MAX = 7
+const HIGHLIGHT_AFTER_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
 
 const iconClass = 'w-5 h-5 shrink-0'
 
@@ -59,6 +61,10 @@ function formatDateAdded(iso: string): string {
 function formatDateAddedShort(iso: string): string {
   const d = new Date(iso)
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+function getAgeInDays(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS)
 }
 
 export default function SharedList() {
@@ -214,6 +220,9 @@ export default function SharedList() {
           </button>
         )}
       </div>
+      <p className="text-xs text-deep-muted mb-2">
+        Items are highlighted after 30 days and automatically removed after 60 days.
+      </p>
       {isFull && (
         <p className="text-sm text-amber-400 mb-2">
           List is full. Mark a movie as watched to add more.
@@ -269,6 +278,7 @@ export default function SharedList() {
               key={entry.id}
               index={i}
               entry={entry}
+              ageInDays={getAgeInDays(entry.added_at)}
               onMarkWatched={handleMarkWatched}
               onRemoveFromList={handleRemoveFromList}
               onShowDetail={openDetail}
@@ -367,6 +377,7 @@ function EmptySlot() {
 function SharedListRow({
   index,
   entry,
+  ageInDays,
   onMarkWatched,
   onRemoveFromList,
   onShowDetail,
@@ -392,6 +403,7 @@ function SharedListRow({
     added_at: string
     movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
   }
+  ageInDays: number
   onMarkWatched: (listId: string, movieId: string, movieTitle?: string) => void
   onRemoveFromList: (listId: string) => void
   onShowDetail: (entry: { id: string; movie_id: string; added_at?: string }) => void
@@ -412,6 +424,7 @@ function SharedListRow({
   const movie = entry.movies
   if (!movie) return null
   const poster = posterUrl(movie.poster_path)
+  const isStaleWarning = ageInDays >= HIGHLIGHT_AFTER_DAYS
 
   return (
     <li
@@ -454,9 +467,10 @@ function SharedListRow({
           <p className="text-sm text-deep-muted">{formatRuntime(movie.runtime)}</p>
         )}
         {entry.added_at && (
-          <p className="text-sm text-deep-muted">
+          <p className={`text-sm ${isStaleWarning ? 'text-amber-300 font-medium' : 'text-deep-muted'}`}>
             <span className="sm:hidden">Added {formatDateAddedShort(entry.added_at)}</span>
             <span className="hidden sm:inline">Added {formatDateAdded(entry.added_at)}</span>
+            {isStaleWarning && <span className="ml-1">({ageInDays}d)</span>}
           </p>
         )}
       </div>

@@ -15,13 +15,33 @@ interface SharedListEntry {
   movies: { id: string; title: string; poster_path: string | null; runtime: number | null } | null
 }
 
+const AUTO_REMOVE_AFTER_DAYS = 60
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function getAgeInDays(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS)
+}
+
 async function fetchSharedList(): Promise<SharedListEntry[]> {
   const { data, error } = await supabase
     .from('shared_list')
     .select('id, movie_id, added_by, added_at, position, movies(id, title, poster_path, runtime)')
     .order('position')
   if (error) throw error
-  return (data ?? []) as unknown as SharedListEntry[]
+  const rows = (data ?? []) as unknown as SharedListEntry[]
+
+  // Auto-expire stale shared list items after 60 days.
+  const expiredIds = rows
+    .filter((row) => getAgeInDays(row.added_at) >= AUTO_REMOVE_AFTER_DAYS)
+    .map((row) => row.id)
+
+  if (expiredIds.length > 0) {
+    const { error: deleteError } = await supabase.from('shared_list').delete().in('id', expiredIds)
+    if (deleteError) throw deleteError
+    return rows.filter((row) => !expiredIds.includes(row.id))
+  }
+
+  return rows
 }
 
 export function useSharedList() {
